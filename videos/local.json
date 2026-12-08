@@ -765,5 +765,18 @@
     "playVia": "release",
     "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-blond-hand-cover-20261208/blond-hand-cover-20261208.mp4",
     "poster": "videos/blond-hand-cover-20261208.jpg"
+  },
+  {
+    "id": "crash-zoom-behindback-20261208",
+    "title": "무협 크래시 줌아웃 뒷짐",
+    "ratio": "9/16",
+    "date": "2026-12-08",
+    "en": "Crash zoom out camera effect, single continuous shot.\n\n0–1s: The camera holds steady on his face and upper body exactly as in the first frame. Minimal hair motion before the zoom.\nAbout 1–1.7s: Sudden, very fast crash zoom out, a rapid optical zoom pulling sharply back in well under one second, landing on the wide full-body composition shown in <IMAGE_1>: the wide stone staircase behind him, the palace building above, the stone lantern on the left, the red-black banner on the upper left, the paved stone floor, and his full costume and black boots.\n1.7–6s: The camera holds completely still on that wide shot. He calmly and slowly moves both arms behind his back and clasps his hands behind his back, ending in that dignified pose and standing still. He keeps facing forward and does not turn around. A light breeze gently sways his long ponytail, the hanging silver chains and diamond pendants, and the robe hem; the banner ripples slightly.\n\nKeep exactly the first frame's face identity, lighting, skin tone, natural (not overly smooth) skin texture, face shape and eye, nose and mouth proportions, and the costume and ornament textures (fabric, silver dragon shoulder armor, chains, belt, engraved bracers), matching <IMAGE_1> for the wide composition, setting, full-body costume and boots, with no morphing.\nAdult man, clean-shaven, no beard, no stubble, no body hair. Hands natural with an even skin tone matching the face, no veins, short natural nails.\nNo breath vapor. No dialogue.\nNo background music.",
+    "ko": "크래시 줌아웃 카메라 효과, 하나의 연속된 샷.\n\n0–1초: 카메라가 첫 프레임 그대로 그의 얼굴과 상반신에 가만히 머물러요. 줌 전에는 머리카락 움직임을 최소로 해요.\n약 1–1.7초: 갑작스럽고 아주 빠른 크래시 줌아웃, 1초보다 훨씬 짧게 광학 줌이 급격히 뒤로 빠지면서 <IMAGE_1>에 보이는 전신 와이드 구도에 도착해요. 그의 뒤로 넓은 돌계단, 그 위의 전각, 왼쪽의 석등, 왼쪽 위의 붉은색과 검은색 휘장, 돌이 깔린 바닥, 그리고 그의 전신 의상과 검은 부츠가 보여요.\n1.7–6초: 카메라가 그 와이드 화면에서 완전히 멈춰 있어요. 그는 차분하고 천천히 양팔을 뒤로 돌려 등 뒤에서 손을 맞잡고(뒷짐), 그 품위 있는 자세로 가만히 서 있어요. 계속 앞을 향하고 몸을 돌리지 않아요. 가벼운 바람에 그의 긴 포니테일, 늘어진 은색 사슬과 다이아몬드 펜던트, 옷자락이 부드럽게 흔들리고, 휘장이 살짝 펄럭여요.\n\n첫 프레임의 얼굴 정체성, 조명, 피부톤, 자연스러운(지나치게 매끈하지 않은) 피부 질감, 얼굴형, 눈·코·입 비율, 의상과 장식 질감(천, 은색 용 어깨 갑옷, 사슬, 허리띠, 각인된 팔보호대)을 정확히 유지하고, 와이드 구도·배경·전신 의상·부츠는 <IMAGE_1>과 일치시켜요. 변형은 없어요.\n성인 남성, 깔끔하게 면도한 얼굴, 수염 없음, 거뭇한 수염 자국 없음, 체모 없음. 손은 자연스럽고 얼굴과 같은 고른 피부톤, 핏줄 없음, 짧은 자연스러운 손톱.\n입김 없음. 대사 없음.\n배경음악 없음.",
+    "len": "6초",
+    "res": "720p",
+    "playVia": "release",
+    "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-crash-zoom-behindback-20261208/crash-zoom-behindback-20261208.mp4",
+    "poster": "videos/crash-zoom-behindback-20261208.jpg"
   }
 ]
