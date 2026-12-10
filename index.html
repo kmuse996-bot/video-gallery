@@ -251,7 +251,7 @@
       var f=document.createElement("iframe"); f.src="https://drive.google.com/file/d/"+(e.driveId||e.vid)+"/preview"; f.allow="autoplay; fullscreen"; f.allowFullscreen=true; VS.insertBefore(f, VS.firstChild);
     } else if(!e.vid && !e.video){ /* nothing to play */ }
     else if(isHosted(e)){
-      var v=document.createElement("video"); v.src=selfUrl(e); v.controls=true; v.autoplay=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto";
+      var v=document.createElement("video"); v.src=selfUrl(e); v.controls=true; v.autoplay=true; v.loop=true; v.setAttribute("loop",""); v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto";
       if(e.iid) v.poster=posterUrl(e,"w1600");
       if(startAt) v.addEventListener("loadedmetadata", function(){ try{ v.currentTime=startAt; }catch(_){} }, {once:true});
       v.onerror=function(){ v.remove(); if(!e.local) iframeFallback(); };
