@@ -804,5 +804,18 @@
     "playVia": "release",
     "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-collar-pull-kiss-20261208/collar-pull-kiss-20261208.mp4",
     "poster": "videos/collar-pull-kiss-20261208.jpg"
+  },
+  {
+    "id": "orbit-360-20261210",
+    "title": "흰 티셔츠 남성 360도 오빗 6초",
+    "ratio": "9/16",
+    "date": "2026-12-10",
+    "en": "360-degree orbit shot. circle smoothly 360 degrees horizontally around the subject at eye level. slow and steady without sudden acceleration. keep the subject anchored in center while the background rotates smoothly. complete a clean continuous orbit. Subject pose: standing with arms crossed over chest. Captured at a ultra-slow cinematic pace. Shot on a 50mm cinema lens.",
+    "ko": "360도 오빗 샷. 눈높이에서 피사체 주위를 수평으로 360도 부드럽게 돈다. 갑작스러운 가속 없이 느리고 일정하게 움직인다. 배경이 부드럽게 회전하는 동안 피사체를 화면 중앙에 고정한다. 깔끔하게 이어지는 완전한 오빗을 마친다. 피사체 포즈: 가슴에 팔짱을 끼고 서 있는 자세. 아주 느린 시네마틱 속도로 촬영. 50mm 시네마 렌즈 촬영.",
+    "len": "6초",
+    "res": "720×1280",
+    "playVia": "release",
+    "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-orbit-360-20261210/orbit-360-20261210.mp4",
+    "poster": "videos/orbit-360-20261210.jpg"
   }
 ]
