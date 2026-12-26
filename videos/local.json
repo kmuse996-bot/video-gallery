@@ -1051,5 +1051,18 @@
   "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-poolside-night-arc30-arabic-8s/poolside-night-arc30-arabic-8s.mp4",
   "poster": "videos/poolside-night-arc30-arabic-8s.jpg",
   "playVia": "release"
+ },
+ {
+  "id": "mosque-muslin-arc30-arabic-8s",
+  "title": "모스크 앞 모슬린 아크 회전 수줍은 아랍어 대사 (9:16)",
+  "ratio": "9:16",
+  "date": "2026-12-26",
+  "len": "8초",
+  "res": "720p",
+  "en": "8-second one-take, vertical 9:16, photoreal. Camera keeps its distance from the subject and arcs 30 degrees around him. He bares his shoulder, tilts his head back, gaze locked on camera; wind flutters his hair and muslin garment. Shy expression, gentle movement, speaking a moderately seductive Arabic line: 'Don't look at me like that... my heart forgets how to beat calmly.' Muslin cloth, gold belt ornament, exotic jewelry. No text, no watermark.",
+  "ko": "8초 원테이크, 세로 9:16, 실사. 카메라가 주인공과의 거리를 유지하며 30도 아크 회전. 어깨를 드러내고 고개를 젖히며 시선은 카메라에 고정, 바람에 머리카락·옷자락 펄럭임. 수줍은 표정과 부드러운 움직임으로 적당한 유혹의 아랍어 대사: '그렇게 나를 보지 마... 내 심장이 차분히 뛰는 법을 잊어버리니까.' 모슬린 천, 황금 허리띠, 이국적인 장신구. 글자·워터마크 없음.",
+  "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-mosque-muslin-arc30-arabic-8s/mosque-muslin-arc30-arabic-8s.mp4",
+  "poster": "videos/mosque-muslin-arc30-arabic-8s.jpg",
+  "playVia": "release"
  }
 ]
