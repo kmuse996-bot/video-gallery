@@ -1064,5 +1064,18 @@
   "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-mosque-muslin-arc30-arabic-8s/mosque-muslin-arc30-arabic-8s.mp4",
   "poster": "videos/mosque-muslin-arc30-arabic-8s.jpg",
   "playVia": "release"
+ },
+ {
+  "id": "locker-room-mirror-7s",
+  "title": "라커룸 거울 백금발 캐릭터 동작 복사 (16:9)",
+  "ratio": "16:9",
+  "date": "2026-12-26",
+  "len": "7초",
+  "res": "720p",
+  "en": "Copy the camera movement, body motion and timing structure of the attached original video exactly, fitted to 7 seconds, horizontal 16:9, photoreal live action. Replace the character with the platinum-blond character from the attached finished image: wet platinum-blond hair, necklace, dark teal locker room, in front of a mirror. No shoulder wounds or bruises. Most important: there is only one man, and the figure on the left is his mirror reflection. The reflection must move at exactly the same time as the real man, as a left-right reversed mirror image; it must never turn its head, smile, or move independently or on different timing. As he turns his head to stare, rolls his eyes and breaks into a toothy grin, the reflection follows precisely like a mirror. No dialogue, subtitles, on-screen text or watermark.",
+  "ko": "첨부한 원본 영상의 카메라 움직임, 인물 동작, 타이밍 구조를 그대로 복사해 7초, 가로 16:9, 실사로 제작. 캐릭터는 첨부한 완성 이미지의 백금발 캐릭터로 교체: 젖은 백금발, 목걸이, 어두운 청록색 라커룸, 거울 앞 구도. 어깨 상처와 멍 없음. 가장 중요한 것은 거울: 인물은 한 명뿐이고 왼쪽 모습은 거울 속 반사이며, 반사는 실제 인물과 정확히 동시에 좌우가 뒤집힌 거울상으로 움직여야 한다. 반사가 독립적으로 고개를 돌리거나 웃거나 다른 타이밍으로 움직이면 안 된다. 고개를 돌려 응시하고 눈을 굴리고 이빨을 드러내며 웃는 동안 반사도 거울처럼 정확히 따라야 한다. 대사·자막·화면 글자·워터마크 없음.",
+  "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-locker-room-mirror-7s/locker-room-mirror-7s.mp4",
+  "poster": "videos/locker-room-mirror-7s.jpg",
+  "playVia": "release"
  }
 ]
