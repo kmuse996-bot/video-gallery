@@ -83,3 +83,39 @@ NO_PUSH=1 ...
 ## 기존 시트(Drive) 항목
 
 그대로 유지. Actions가 시트 I열 Drive id → `videos/<id>.mp4` 동기화. 고화질 신규는 **release 또는 drive-register(시트 밖)** 로만 추가.
+
+## 첨부파일 (attachments)
+
+영상과 함께 참고 이미지·파일(시작 이미지, 메모 등)을 올리려면 `--attach <파일경로>`를 필요한 만큼 반복해서 붙인다.
+첨부파일은 해당 항목의 GitHub Release(태그 `video-<id>`)에 에셋으로 올라가고, `videos/local.json` 항목에 다음처럼 기록된다.
+
+```json
+"attachments": [
+  {"name": "원본 파일명.png", "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-<id>/att-1-....png", "type": "image/png"}
+]
+```
+
+```bash
+/home/box/reference/gallery-video-upload.sh \
+  /path/to/original.mp4 my-clip "제목" 9/16 2026-12-31 "en prompt" "ko prompt" \
+  --attach /path/to/start-image.png --attach /path/to/memo.txt
+```
+
+- 기존 위치 인자 방식은 그대로 동작한다. `--attach`를 쓰지 않으면 이전과 완전히 같다.
+- 기존 id에 첨부를 추가할 때는 `--replace`와 함께 쓴다. `--replace`만 하면 기존 첨부파일은 **유지**된다.
+- 기존 첨부파일을 모두 비우려면 `--replace --clear-attachments`.
+- `--json entry.json`에서는 `"attachments": ["/path/a.png", "/path/b.txt"]` 로 지정할 수 있다.
+- Release 에셋 이름은 ASCII로 정리된다(`att-<n>-<정리된 이름>`). 화면에 보이는 이름은 원본 파일명이다.
+- `--mode repo` / `drive-register`에서도 첨부파일이 있으면 `video-<id>` Release를 만들어(없으면) 거기에 올린다.
+
+사이트 표시: 크게 보기(뷰어) 오른쪽 프롬프트 아래에 첨부파일이 나온다. 이미지는 썸네일(클릭하면 크게 보기), 그 외 파일은 파일명 다운로드 링크. 첨부가 없는 항목은 이전과 똑같이 보인다.
+
+## 사이트에서 수정하기
+
+사이트의 **⚙ 편집 설정**에서 GitHub fine-grained 토큰(저장소 `video-gallery`만, 권한 Contents: Read and write)을 한 번 넣으면,
+크게 보기에 **✎ 수정** 버튼이 생긴다. 제목, 영어/한글 프롬프트, 첨부파일 추가·삭제를 저장할 수 있다.
+토큰은 그 브라우저의 localStorage에만 저장되며, **토큰 지우기**로 삭제할 수 있다.
+
+- 저장: GitHub Contents API로 `videos/local.json`을 sha와 함께 갱신한다. 다른 업로드와 겹치면(409/422) 다시 읽어서 다시 적용한다(최대 4회).
+- 사이트에서 추가하는 첨부파일은 브라우저에서 Release 업로드 주소(`uploads.github.com`)가 CORS로 막혀 있어, 저장소의 `attachments/<id>/`에 Contents API로 올린다. 그래서 사이트에서 추가한 첨부의 url은 `attachments/...` 상대경로다.
+- 첨부 삭제: 목록에서 빼고, Release 에셋이면 `DELETE /releases/assets/{id}`, 저장소 파일이면 Contents API로 삭제한다. 영상 파일(`<id>.mp4`)은 절대 지우지 않는다.

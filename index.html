@@ -75,6 +75,45 @@
   #vClose{top:18px;right:18px} #vPrev{left:18px;top:50%;transform:translateY(-50%)} #vNext{right:18px;top:50%;transform:translateY(-50%)} #vFull{top:18px;right:84px;font-size:18px}
   #viewer.noside{grid-template-columns:1fr} #viewer.noside .side{display:none}
   #vSide{top:18px;right:150px;font-size:16px}
+
+  /* ---- attachments + edit (added) ---- */
+  .atts{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .atts-h{font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center}
+  .atts-h span{font-size:10px;padding:2px 6px;border-radius:6px;background:#2b3042;color:#c9cff0}
+  .atts-grid{display:flex;flex-wrap:wrap;gap:8px}
+  .att-img{display:flex;flex-direction:column;gap:4px;width:104px;text-decoration:none;color:var(--text);font-size:11px;cursor:zoom-in}
+  .att-img img{width:104px;height:104px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#000;display:block}
+  .att-img span,.att-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .att-file{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--accent2);text-decoration:none;font-size:12px}
+  .att-file:hover,.att-img:hover img{border-color:var(--accent2)}
+  .vedit{align-self:flex-start}
+  .vedit.primary,.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border:0;color:#fff;font-weight:700}
+  .ef label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
+  .ef input[type=text],.ef input[type=password],.ef textarea{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;width:100%}
+  .ef textarea{min-height:150px;resize:vertical;line-height:1.55}
+  .ef input:focus,.ef textarea:focus{border-color:var(--accent2)}
+  .ef .row{display:flex;gap:8px;flex-wrap:wrap}
+  .ef .hint{font-size:12px;color:var(--muted);font-weight:400;line-height:1.6}
+  .ef .att-row{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:400;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .ef .att-row.rm{opacity:.45;text-decoration:line-through}
+  .ef .att-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ef .att-row button{font-size:11px;padding:3px 8px}
+  .ef .msg{font-size:12px;min-height:16px;color:#ffb4a2}
+  #lightbox{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:zoom-out;padding:20px}
+  #lightbox.on{display:flex}
+  #lightbox img{max-width:96vw;max-height:88vh;object-fit:contain}
+  #lightbox .cap{color:#ddd;font-size:13px}
+  #lightbox a{color:var(--accent2);font-size:12px}
+  #setDlg{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px}
+  #setDlg.on{display:flex}
+  #setDlg .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(520px,96vw);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+  #setDlg h3{margin:0;font-size:17px}
+  #setDlg ol{margin:0;padding-left:20px;font-size:13px;line-height:1.75;color:#cfd3df}
+  #setDlg a{color:var(--accent2)}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+  #toast div{background:#222634;border:1px solid var(--line);color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:90vw}
+  #toast div.ok{border-color:#3bb273}
+  #toast div.bad{border-color:#ff7a7a}
   @media (max-width:900px){#viewer{grid-template-columns:1fr;grid-template-rows:auto 1fr}#viewer .stage,#viewer video{height:62vh}#viewer .side{height:auto;border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
@@ -107,11 +146,29 @@
   <div class="tools">
     <input type="search" id="q" placeholder="파일명·프롬프트 검색">
     <button class="btn" id="refresh">↻ 새로고침</button>
+    <button class="btn" id="editSettings" type="button" title="편집 설정 (GitHub 토큰)">⚙ 편집 설정</button>
     <a class="btn" id="sheetLink" target="_blank" rel="noopener">시트 열기</a>
   </div>
 </div></header>
 <main id="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></main>
 <div id="viewer"><div class="stage" id="vStage"><button class="vbtn" id="vPrev" title="이전 (←)">‹</button><button class="vbtn" id="vNext" title="다음 (→)">›</button><button class="vbtn" id="vSide" title="프롬프트 숨기기/보이기 (P)">☰</button><button class="vbtn" id="vFull" title="전체 화면 (F)">⛶</button><button class="vbtn" id="vClose" title="닫기 (Esc)">✕</button></div><div class="side" id="vInfo"></div></div>
+<div id="lightbox" title="닫기"><img alt=""><div class="cap"></div><a target="_blank" rel="noopener">원본 열기 ↗</a></div>
+<div id="setDlg"><div class="box ef">
+  <h3>⚙ 편집 설정 (GitHub 토큰)</h3>
+  <div class="hint">사이트에서 제목·프롬프트·첨부파일을 수정하려면 GitHub 토큰이 한 번 필요해요. 토큰은 <b>이 브라우저에만</b> 저장되고 다른 곳으로는 전송되지 않아요(GitHub API 호출에만 사용).</div>
+  <ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기 페이지</a>를 열어요 (kmuse996-bot 계정으로 로그인).</li>
+    <li><b>Token name</b>에 아무 이름(예: video-gallery-edit)을 적고, <b>Expiration</b>은 원하는 기간으로 골라요.</li>
+    <li><b>Repository access</b> → <b>Only select repositories</b> → <b>video-gallery</b> 선택.</li>
+    <li><b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b>를 <b>Read and write</b>로 바꿔요.</li>
+    <li><b>Generate token</b>을 누르고 나온 <code>github_pat_...</code> 토큰을 복사해 아래에 붙여넣어요.</li>
+  </ol>
+  <label>토큰<input type="password" id="setTok" placeholder="github_pat_..." autocomplete="off"></label>
+  <div class="hint" id="setState"></div>
+  <div class="msg" id="setMsg"></div>
+  <div class="row"><button class="btn primary" id="setSave" type="button">토큰 저장</button><button class="btn" id="setClear" type="button">토큰 지우기</button><button class="btn" id="setClose" type="button" style="margin-left:auto">닫기</button></div>
+</div></div>
+<div id="toast"></div>
 <footer>시트(Drive) + Release/로컬 업로드 연동 · 고화질은 GitHub Release(용량 Pages 밖) · 1분마다 자동 갱신</footer>
 <script>
 (function(){
@@ -120,7 +177,7 @@
   var REFRESH_MS = 60000;
   var grid = document.getElementById("grid"), statusEl = document.getElementById("status"), q = document.getElementById("q");
   document.getElementById("sheetLink").href = "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit#gid="+GID;
-  var entries = [], lastSig = null, playing = {};
+  var entries = [], lastSig = null, playing = {}, sheetRowsCache = [];
 
   function cellText(c){ if(!c) return ""; if(c.f!=null) return String(c.f); if(c.v==null) return ""; return String(c.v); }
   function extractId(s){ if(!s) return ""; var m = String(s).match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{15,})/); if(m) return m[1]; m = String(s).trim().match(/^[A-Za-z0-9_-]{20,}$/); return m ? m[0] : ""; }
@@ -204,7 +261,9 @@
             poster: x.poster || "",
             ratio: x.ratio || "",
             playVia: playVia,
-            driveId: driveId
+            driveId: driveId,
+            localId: id,
+            attachments: Array.isArray(x.attachments) ? x.attachments.filter(function(a){ return a && typeof a === "object" && a.url; }) : []
           };
         }).filter(Boolean);
       }).catch(function(){ localEntries = []; });
@@ -242,7 +301,7 @@
   document.addEventListener("pause", function(){ if(pendingRender && !anyPlaying()){ pendingRender=false; render(); } }, true);
 
   var vList=[], vIdx=-1, V=document.getElementById("viewer"), VS=document.getElementById("vStage"), VI=document.getElementById("vInfo");
-  function closeViewer(){ V.classList.remove("on"); var m=VS.querySelector("video,iframe"); if(m){ if(m.pause) m.pause(); m.remove(); } document.body.style.overflow=""; if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); vIdx=-1; }
+  function closeViewer(){ editing=false; V.classList.remove("on"); var m=VS.querySelector("video,iframe"); if(m){ if(m.pause) m.pause(); m.remove(); } document.body.style.overflow=""; if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); vIdx=-1; }
   window.openViewer=function(i, startAt){ vList=currentList; if(i<0||i>=vList.length) return; vIdx=i; var e=vList[i];
     grid.querySelectorAll("video").forEach(function(v){ if(!v.paused) v.pause(); });
     var old=VS.querySelector("video,iframe"); if(old){ if(old.pause) old.pause(); old.remove(); }
@@ -257,8 +316,11 @@
       v.onerror=function(){ v.remove(); if(!e.local) iframeFallback(); };
       VS.insertBefore(v, VS.firstChild); var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){});
     } else iframeFallback();
-    VI.innerHTML='<div class="title" style="font-size:18px">'+esc(e.file||"")+'</div><div class="meta"><span>📅 '+esc(e.date||"-")+'</span>'+(e.len?'<span>⏱ '+esc(e.len)+'</span>':'')+(e.res?'<span>🎞 '+esc(e.res)+'</span>':'')+driveLink(e)+'<span>'+(i+1)+' / '+vList.length+'</span></div>'+
-      promptBlock("영어 프롬프트","EN",e.en).replace("<details>","<details open>")+promptBlock("한글 프롬프트","KO",e.ko).replace("<details>","<details open>");
+    editing = false;
+    VI.innerHTML=(canEdit() && e.local && e.localId ? '<button class="btn vedit" id="vEdit" type="button">✎ 수정</button>' : '')+'<div class="title" style="font-size:18px">'+esc(e.file||"")+'</div><div class="meta"><span>📅 '+esc(e.date||"-")+'</span>'+(e.len?'<span>⏱ '+esc(e.len)+'</span>':'')+(e.res?'<span>🎞 '+esc(e.res)+'</span>':'')+driveLink(e)+'<span>'+(i+1)+' / '+vList.length+'</span></div>'+
+      promptBlock("영어 프롬프트","EN",e.en).replace("<details>","<details open>")+promptBlock("한글 프롬프트","KO",e.ko).replace("<details>","<details open>")+attachmentsBlock(e);
+    bindAttachmentClicks(VI);
+    var eb=document.getElementById("vEdit"); if(eb) eb.onclick=function(){ editing=true; renderEditForm(e); };
     VI.querySelectorAll("details").forEach(function(d){ var t=d.querySelector(".ptext").textContent; d.querySelector(".copy").addEventListener("click",function(ev){ ev.preventDefault(); ev.stopPropagation(); copyText(t,this); }); });
     V.classList.add("on"); document.body.style.overflow="hidden";
     document.getElementById("vPrev").style.visibility=i>0?"visible":"hidden"; document.getElementById("vNext").style.visibility=i<vList.length-1?"visible":"hidden";
@@ -268,7 +330,10 @@
   document.getElementById("vNext").onclick=function(){ openViewer(vIdx+1); };
   document.getElementById("vSide").onclick=function(){ V.classList.toggle("noside"); };
   document.getElementById("vFull").onclick=function(){ if(document.fullscreenElement) document.exitFullscreen(); else V.requestFullscreen&&V.requestFullscreen(); };
-  document.addEventListener("keydown",function(ev){ if(vIdx<0) return; if(ev.target.tagName==="INPUT") return;
+  document.addEventListener("keydown",function(ev){ if(LB.classList.contains("on")){ if(ev.key==="Escape") LB.classList.remove("on"); return; }
+    if(SD.classList.contains("on")){ if(ev.key==="Escape") SD.classList.remove("on"); return; }
+    if(vIdx<0) return; if(ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA") return;
+    if(editing){ if(ev.key==="Escape"){ editing=false; openViewer(vIdx); } return; }
     if(ev.key==="Escape"&&!document.fullscreenElement) closeViewer(); else if(ev.key==="ArrowLeft") openViewer(vIdx-1); else if(ev.key==="ArrowRight") openViewer(vIdx+1);
     else if(ev.key==="f"||ev.key==="F") document.getElementById("vFull").click(); else if(ev.key==="p"||ev.key==="P") V.classList.toggle("noside"); });
 
@@ -341,10 +406,11 @@
     function applyData(sheetRows, sheetOk, manual){
       var t = new Date(), stamp = t.getHours().toString().padStart(2,"0")+":"+t.getMinutes().toString().padStart(2,"0");
       var hBefore = JSON.stringify(hosted);
+      sheetRowsCache = sheetRows || [];
       Promise.all([loadHosted(), loadLocal()]).then(function(){
         var hChanged = JSON.stringify(hosted) !== hBefore;
         var next = mergeEntries(sheetRows||[]);
-        var nextSig = (sheetOk?"ok":"fail") + "|L" + localEntries.length + "|" + JSON.stringify(localEntries.map(function(x){return x.vid+":"+(x.video||"")+":"+(x.poster||"");})) + "|" + JSON.stringify((sheetRows||[]).map(function(x){return x.vid;}));
+        var nextSig = (sheetOk?"ok":"fail") + "|L" + localEntries.length + "|" + JSON.stringify(localEntries.map(function(x){return x.vid+":"+(x.video||"")+":"+(x.poster||"")+":"+x.file+":"+x.en.length+":"+x.ko.length+":"+JSON.stringify(x.attachments||[]);})) + "|" + JSON.stringify((sheetRows||[]).map(function(x){return x.vid;}));
         if(nextSig !== lastSig || manual || hChanged){ lastSig = nextSig; entries = next;
           if(!manual && anyPlaying()) pendingRender = true; else render(); }
         statusEl.textContent = sheetOk
@@ -362,6 +428,321 @@
     timer = setTimeout(function(){ statusEl.textContent = "응답 지연 중…"; }, 15000);
     document.head.appendChild(s);
   }
+
+  // ================= attachments + editing (GitHub API) =================
+  var GH_REPO = "kmuse996-bot/video-gallery";
+  var GH_BRANCH = "main";
+  var DATA_PATH = "videos/local.json";
+  var TOKEN_KEY = "vg_gh_token";
+  function getToken(){ try{ return localStorage.getItem(TOKEN_KEY) || ""; }catch(e){ return ""; } }
+  function canEdit(){ return !!getToken(); }
+  function toast(msg, kind, ms){
+    var box = document.getElementById("toast"), d = document.createElement("div");
+    d.className = kind || ""; d.textContent = msg; box.appendChild(d);
+    setTimeout(function(){ d.remove(); }, ms || (kind === "bad" ? 7000 : 4000));
+  }
+  function safeUrl(u){
+    u = String(u || "").trim();
+    if(/^https?:\/\//i.test(u)) return u;
+    if(/^(attachments|videos|posters)\//.test(u) && u.indexOf("..") < 0) return u;
+    return "";
+  }
+  function isImageAtt(a){
+    var t = String((a && a.type) || "").toLowerCase();
+    if(t.indexOf("image/") === 0) return true;
+    var n = String((a && (a.name || a.url)) || "").toLowerCase().split(/[?#]/)[0];
+    return /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/.test(n);
+  }
+  function attName(a){ return String((a && a.name) || String((a && a.url) || "").split("/").pop() || "첨부파일"); }
+  function attachmentsBlock(e){
+    var list = (e.attachments || []).filter(function(a){ return a && safeUrl(a.url); });
+    if(!list.length) return "";
+    var html = '<div class="atts"><div class="atts-h">📎 첨부파일 <span>' + list.length + '</span></div><div class="atts-grid">';
+    list.forEach(function(a){
+      var url = safeUrl(a.url), name = attName(a);
+      if(isImageAtt(a)){
+        html += '<a class="att-img" href="' + esc(url) + '" target="_blank" rel="noopener" data-full="' + esc(url) + '" data-name="' + esc(name) + '"><img loading="lazy" src="' + esc(url) + '" alt="' + esc(name) + '"><span>' + esc(name) + '</span></a>';
+      } else {
+        html += '<a class="att-file" href="' + esc(url) + '" target="_blank" rel="noopener" download="' + esc(name) + '">📄 <span>' + esc(name) + '</span> ⤓</a>';
+      }
+    });
+    return html + '</div></div>';
+  }
+  var LB = document.getElementById("lightbox");
+  function openLightbox(url, name){
+    LB.querySelector("img").src = url; LB.querySelector(".cap").textContent = name || "";
+    LB.querySelector("a").href = url; LB.classList.add("on");
+  }
+  LB.addEventListener("click", function(ev){ if(ev.target.tagName === "A") return; LB.classList.remove("on"); });
+  function bindAttachmentClicks(root){
+    root.querySelectorAll(".att-img").forEach(function(a){
+      a.addEventListener("click", function(ev){ ev.preventDefault(); openLightbox(a.dataset.full, a.dataset.name); });
+    });
+  }
+
+  // ---- GitHub REST helpers ----
+  function ghError(status, data){
+    var m = (data && data.message) || "";
+    var ko;
+    if(status === 401) ko = "토큰이 올바르지 않거나 만료됐어요. 편집 설정에서 토큰을 다시 넣어주세요.";
+    else if(status === 403) ko = "권한이 없어요. 토큰의 Contents 권한이 'Read and write'인지 확인해주세요.";
+    else if(status === 404) ko = "찾을 수 없어요 (토큰이 이 저장소에 접근할 수 없거나 파일이 없어요).";
+    else if(status === 409 || status === 422) ko = "다른 변경과 겹쳤어요.";
+    else if(status === 413) ko = "파일이 너무 커요.";
+    else ko = "GitHub 오류 (" + status + ")";
+    var err = new Error(ko + (m ? " [" + m + "]" : "")); err.status = status; return err;
+  }
+  function ghFetch(path, opts){
+    opts = opts || {};
+    var headers = Object.assign({ "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, opts.headers || {});
+    var tok = getToken(); if(tok) headers.Authorization = "Bearer " + tok;
+    return fetch("https://api.github.com" + path, Object.assign({}, opts, { headers: headers, cache: "no-store" }))
+      .catch(function(){ throw new Error("네트워크 오류: GitHub에 연결하지 못했어요."); });
+  }
+  async function ghJson(path, opts){
+    var r = await ghFetch(path, opts), text = await r.text(), data = null;
+    try{ data = text ? JSON.parse(text) : null; }catch(e){}
+    if(!r.ok) throw ghError(r.status, data);
+    return data;
+  }
+  function b64ToUtf8(b64){
+    var bin = atob(String(b64 || "").replace(/\s+/g, "")), bytes = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  function bytesToB64(bytes){
+    var bin = "", chunk = 0x8000;
+    for(var i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(bin);
+  }
+  function utf8ToB64(s){ return bytesToB64(new TextEncoder().encode(s)); }
+  function encodePath(p){ return p.split("/").map(encodeURIComponent).join("/"); }
+
+  async function readDataFile(){
+    var meta = await ghJson("/repos/" + GH_REPO + "/contents/" + DATA_PATH + "?ref=" + GH_BRANCH);
+    var text;
+    if(meta.content && meta.encoding === "base64") text = b64ToUtf8(meta.content);
+    else { // >1MB: contents API omits content, use the blob API
+      var blob = await ghJson("/repos/" + GH_REPO + "/git/blobs/" + meta.sha);
+      text = b64ToUtf8(blob.content);
+    }
+    var list = JSON.parse(text);
+    if(!Array.isArray(list)) throw new Error("데이터 파일 형식이 올바르지 않아요.");
+    return { sha: meta.sha, list: list };
+  }
+  // read → modify → write with sha; on conflict re-read and re-apply (up to 4 tries)
+  async function updateDataFile(mutate, message){
+    var lastErr = null;
+    for(var attempt = 0; attempt < 4; attempt++){
+      var cur = await readDataFile();
+      var next = mutate(cur.list);
+      if(next === undefined) return null; // nothing to write
+      var body = JSON.stringify(next, null, 2) + "\n";
+      try{
+        await ghJson("/repos/" + GH_REPO + "/contents/" + DATA_PATH, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: message, content: utf8ToB64(body), sha: cur.sha, branch: GH_BRANCH })
+        });
+        return next;
+      }catch(err){
+        lastErr = err;
+        if(err.status === 409 || err.status === 422){ await new Promise(function(r){ setTimeout(r, 800); }); continue; }
+        throw err;
+      }
+    }
+    throw new Error("다른 변경과 계속 겹쳐서 저장하지 못했어요. 잠시 후 다시 시도해주세요." + (lastErr ? " [" + lastErr.message + "]" : ""));
+  }
+  function findLocal(list, id){
+    for(var i = 0; i < list.length; i++) if(String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+  function safeFileName(name){
+    var m = String(name || "file").match(/^(.*?)(\.[A-Za-z0-9]{1,8})?$/);
+    var stem = (m[1] || "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-._]+|[-._]+$/g, "") || "file";
+    return (stem + (m[2] || "")).slice(-80);
+  }
+  async function uploadRepoAttachment(id, file){
+    var stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var path = "attachments/" + id + "/" + stamp + "-" + safeFileName(file.name);
+    var buf = new Uint8Array(await file.arrayBuffer());
+    await ghJson("/repos/" + GH_REPO + "/contents/" + encodePath(path), {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Add attachment: " + id + " / " + file.name, content: bytesToB64(buf), branch: GH_BRANCH })
+    });
+    return { name: file.name, url: path, type: file.type || "" };
+  }
+  function parseReleaseUrl(u){
+    var m = String(u || "").match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/?#]+)/i);
+    return m ? { repo: m[1], tag: decodeURIComponent(m[2]), name: decodeURIComponent(m[3]) } : null;
+  }
+  // returns a warning string or ""
+  async function deleteAttachmentFile(id, a){
+    var url = String(a.url || "");
+    try{
+      var rel = parseReleaseUrl(url);
+      if(rel){
+        if(rel.name === id + ".mp4") return ""; // never delete the video itself
+        var release;
+        try{ release = await ghJson("/repos/" + GH_REPO + "/releases/tags/" + encodeURIComponent(rel.tag)); }
+        catch(err){ if(err.status === 404) return ""; throw err; }
+        var asset = (release.assets || []).find(function(x){ return x.name === rel.name; });
+        if(!asset) return "";
+        await ghJson("/repos/" + GH_REPO + "/releases/assets/" + asset.id, { method: "DELETE" });
+        return "";
+      }
+      if(/^(attachments|videos|posters)\//.test(url) && url.indexOf("..") < 0){
+        if(!/^attachments\//.test(url)) return ""; // only delete files we uploaded as attachments
+        var meta;
+        try{ meta = await ghJson("/repos/" + GH_REPO + "/contents/" + encodePath(url) + "?ref=" + GH_BRANCH); }
+        catch(err){ if(err.status === 404) return ""; throw err; }
+        await ghJson("/repos/" + GH_REPO + "/contents/" + encodePath(url), {
+          method: "DELETE", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Remove attachment: " + id + " / " + attName(a), sha: meta.sha, branch: GH_BRANCH })
+        });
+      }
+      return "";
+    }catch(err){ return attName(a) + ": " + err.message; }
+  }
+
+  // ---- settings dialog ----
+  var SD = document.getElementById("setDlg");
+  function refreshEditUi(){
+    var b = document.getElementById("editSettings");
+    if(b) b.textContent = canEdit() ? "⚙ 편집 설정 (켜짐)" : "⚙ 편집 설정";
+    if(vIdx >= 0 && !editing) openViewer(vIdx);
+  }
+  function openSettings(){
+    document.getElementById("setTok").value = "";
+    document.getElementById("setMsg").textContent = "";
+    document.getElementById("setState").textContent = canEdit() ? "현재 상태: 토큰이 저장되어 있어요. 편집 기능이 켜져 있어요." : "현재 상태: 토큰이 없어요. 편집 기능이 잠겨 있어요.";
+    SD.classList.add("on");
+  }
+  document.getElementById("editSettings").addEventListener("click", openSettings);
+  document.getElementById("setClose").addEventListener("click", function(){ SD.classList.remove("on"); });
+  SD.addEventListener("click", function(ev){ if(ev.target === SD) SD.classList.remove("on"); });
+  document.getElementById("setSave").addEventListener("click", async function(){
+    var t = document.getElementById("setTok").value.trim(), msg = document.getElementById("setMsg");
+    if(!t){ msg.textContent = "토큰을 붙여넣어 주세요."; return; }
+    msg.textContent = "토큰 확인 중…";
+    var prev = getToken();
+    try{
+      localStorage.setItem(TOKEN_KEY, t);
+      await ghJson("/repos/" + GH_REPO + "/contents/" + DATA_PATH + "?ref=" + GH_BRANCH);
+      // check write permission if the API tells us (fine-grained tokens expose it only indirectly)
+      msg.textContent = "";
+      SD.classList.remove("on");
+      toast("토큰을 저장했어요. 이제 크게 보기에서 ✎ 수정 버튼을 쓸 수 있어요.", "ok", 6000);
+      refreshEditUi();
+    }catch(err){
+      if(prev) localStorage.setItem(TOKEN_KEY, prev); else localStorage.removeItem(TOKEN_KEY);
+      msg.textContent = "토큰 확인 실패: " + err.message;
+    }
+  });
+  document.getElementById("setClear").addEventListener("click", function(){
+    try{ localStorage.removeItem(TOKEN_KEY); }catch(e){}
+    document.getElementById("setTok").value = "";
+    SD.classList.remove("on");
+    if(editing) editing = false;
+    toast("토큰을 지웠어요. 편집 기능이 잠겼어요.", "ok");
+    refreshEditUi();
+  });
+
+  // ---- edit form in viewer ----
+  var editing = false, editState = null;
+  function renderEditForm(e){
+    var id = e.localId;
+    editState = { id: id, removed: {}, added: [] };
+    var atts = (e.attachments || []);
+    var html = '<div class="title" style="font-size:18px">✎ 수정</div><div class="ef" style="display:flex;flex-direction:column;gap:12px">' +
+      '<label>제목<input type="text" id="edTitle" value="' + esc(e.file || "") + '"></label>' +
+      '<label>영어 프롬프트 (EN)<textarea id="edEn"></textarea></label>' +
+      '<label>한글 프롬프트 (KO)<textarea id="edKo"></textarea></label>' +
+      '<div style="font-size:13px;font-weight:700">첨부파일</div><div id="edAtts" style="display:flex;flex-direction:column;gap:6px"></div>' +
+      '<label style="font-weight:400;font-size:12px">첨부파일 추가<input type="file" id="edFiles" multiple style="font-size:12px;color:var(--muted)"></label>' +
+      '<div class="msg" id="edMsg"></div>' +
+      '<div class="row"><button class="btn primary" id="edSave" type="button">저장</button><button class="btn" id="edCancel" type="button">취소</button></div>' +
+      '<div class="hint">저장하면 GitHub 저장소에 바로 반영되고, 사이트에는 보통 1분 안에 나타나요.</div></div>';
+    VI.innerHTML = html;
+    document.getElementById("edEn").value = e.en || "";
+    document.getElementById("edKo").value = e.ko || "";
+    function drawAtts(){
+      var box = document.getElementById("edAtts"); box.innerHTML = "";
+      if(!atts.length && !editState.added.length){ box.innerHTML = '<div class="hint">첨부파일이 없어요.</div>'; }
+      atts.forEach(function(a, i){
+        var row = document.createElement("div"); row.className = "att-row" + (editState.removed[i] ? " rm" : "");
+        row.innerHTML = '<span>' + (isImageAtt(a) ? "🖼" : "📄") + '</span><span class="nm">' + esc(attName(a)) + '</span>';
+        var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = editState.removed[i] ? "삭제 취소" : "삭제";
+        b.onclick = function(){ editState.removed[i] = !editState.removed[i]; drawAtts(); };
+        row.appendChild(b); box.appendChild(row);
+      });
+      editState.added.forEach(function(f, j){
+        var row = document.createElement("div"); row.className = "att-row";
+        row.innerHTML = '<span>➕</span><span class="nm">' + esc(f.name) + ' (새로 추가)</span>';
+        var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "빼기";
+        b.onclick = function(){ editState.added.splice(j, 1); drawAtts(); };
+        row.appendChild(b); box.appendChild(row);
+      });
+    }
+    drawAtts();
+    document.getElementById("edFiles").addEventListener("change", function(){
+      Array.prototype.forEach.call(this.files || [], function(f){ editState.added.push(f); });
+      this.value = ""; drawAtts();
+    });
+    document.getElementById("edCancel").onclick = function(){ editing = false; openViewer(vIdx); };
+    document.getElementById("edSave").onclick = function(){ saveEdit(e); };
+  }
+  async function saveEdit(e){
+    var msg = document.getElementById("edMsg"), btn = document.getElementById("edSave");
+    var id = editState.id;
+    var title = document.getElementById("edTitle").value.trim();
+    var en = document.getElementById("edEn").value.replace(/\r\n/g, "\n").trim();
+    var ko = document.getElementById("edKo").value.replace(/\r\n/g, "\n").trim();
+    if(!title){ msg.textContent = "제목을 입력해주세요."; return; }
+    if(!canEdit()){ msg.textContent = "토큰이 없어요. 편집 설정에서 토큰을 넣어주세요."; return; }
+    btn.disabled = true; btn.textContent = "저장 중…"; msg.textContent = "";
+    var uploaded = [], warnings = [], removedAtts = [];
+    try{
+      for(var i = 0; i < editState.added.length; i++){
+        msg.textContent = "첨부파일 올리는 중… (" + (i + 1) + "/" + editState.added.length + ")";
+        uploaded.push(await uploadRepoAttachment(id, editState.added[i]));
+      }
+      msg.textContent = "저장 중…";
+      var removedIdx = editState.removed;
+      var saved = await updateDataFile(function(list){
+        var x = findLocal(list, id);
+        if(!x) throw new Error("데이터에서 이 항목을 찾지 못했어요: " + id);
+        x.title = title; x.en = en; x.ko = ko;
+        var old = Array.isArray(x.attachments) ? x.attachments : [];
+        removedAtts = old.filter(function(a, k){ return removedIdx[k]; });
+        var keep = old.filter(function(a, k){ return !removedIdx[k]; }).concat(uploaded);
+        if(keep.length) x.attachments = keep; else delete x.attachments;
+        return list;
+      }, "Edit gallery entry: " + id);
+      for(var r = 0; r < removedAtts.length; r++){
+        var w = await deleteAttachmentFile(id, removedAtts[r]); if(w) warnings.push(w);
+      }
+      // reflect immediately in this browser
+      localEntries.forEach(function(le){
+        if(le.localId === id){
+          le.file = title; le.en = en; le.ko = ko;
+          var sx = findLocal(saved || [], id); le.attachments = (sx && sx.attachments) || [];
+        }
+      });
+      entries = mergeEntries(sheetRowsCache || []);
+      lastSig = null;
+      editing = false;
+      render();
+      var k = keyOf(e), ni = idxOfKey(k);
+      if(ni >= 0) openViewer(ni); else closeViewer();
+      toast("저장했어요. 사이트 전체 반영까지 1분 정도 걸릴 수 있어요.", "ok", 6000);
+      if(warnings.length) toast("일부 첨부파일 삭제가 안 됐어요: " + warnings.join(" / "), "bad", 9000);
+    }catch(err){
+      msg.textContent = "저장 실패: " + err.message + (uploaded.length ? " (이미 올라간 새 첨부파일은 목록에 연결되지 않았어요)" : "");
+      toast("저장 실패: " + err.message, "bad");
+      btn.disabled = false; btn.textContent = "저장";
+    }
+  }
+  var esb=document.getElementById("editSettings"); if(canEdit()) esb.textContent="⚙ 편집 설정 (켜짐)";
   q.addEventListener("input", render);
   document.getElementById("refresh").addEventListener("click", function(){ load(true); });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) load(); });
