@@ -1222,6 +1222,11 @@
         "name": "메모 note.txt",
         "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-attach-test/att-3-note.txt",
         "type": "text/plain"
+      },
+      {
+        "name": "extra.txt",
+        "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-attach-test/att-1-extra.txt",
+        "type": "text/plain"
       }
     ]
   }
