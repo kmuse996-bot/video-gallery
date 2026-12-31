@@ -10,8 +10,10 @@
 #   gallery-video-upload.sh ... --attach /path/file [--attach /path/file2]   (attachments)
 #   gallery-video-upload.sh ... --replace --clear-attachments               (drop old attachments)
 #
-# Attachments (--attach, repeatable) are uploaded as assets of the entry's GitHub
-# Release (tag video-<id>) and recorded in local.json as
+# Image attachments (--attach, repeatable) up to 50 MB are committed to
+# attachments/<id>/ and served by GitHub Pages. Non-image, unsupported-format,
+# or larger attachments are uploaded as GitHub Release assets (tag video-<id>).
+# All are recorded in local.json as
 #   "attachments": [{"name": ..., "url": ..., "type": ...}, ...]
 # Asset names are ASCII-safe: att-<n>-<sanitized original name>. On --replace,
 # existing attachments are kept unless --clear-attachments is given.
@@ -50,7 +52,7 @@ while [[ $# -gt 0 ]]; do
     --mode) MODE="${2:?}"; shift 2 ;;
     --drive-id) DRIVE_ID="${2:?}"; shift 2 ;;
     --json) JSON_PATH="${2:?}"; shift 2 ;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) ARGS+=("$1"); shift ;;
   esac
 done
@@ -143,6 +145,10 @@ fi
 
 for a in "${ATTACH[@]}"; do
   [[ -f "$a" ]] || { echo "attachment not found: $a" >&2; exit 1; }
+done
+# Resolve relative attachment paths before changing into the repository.
+for j in "${!ATTACH[@]}"; do
+  [[ "${ATTACH[$j]}" == /* ]] || ATTACH[$j]="$PWD/${ATTACH[$j]}"
 done
 
 case "$MODE" in release|repo|drive-register) ;; *) echo "bad --mode: $MODE" >&2; exit 1 ;; esac
@@ -285,37 +291,69 @@ elif [[ "$MODE" == "drive-register" ]]; then
   fi
 fi
 
-# ---- attachments → release assets of tag video-<id> ----
+# ---- attachments: web images → repo/Pages; other files → release video-<id> ----
 ATT_JSON="$TMP/attachments.json"
 echo '[]' > "$ATT_JSON"
-if [[ ${#ATTACH[@]} -gt 0 ]]; then
+REPO_ATT=()
+ATT_REPO_MAX_MB="${ATT_REPO_MAX_MB:-50}"
+[[ "$ATT_REPO_MAX_MB" =~ ^[0-9]+$ ]] && (( ATT_REPO_MAX_MB <= 95 )) || { echo "ATT_REPO_MAX_MB must be 0..95" >&2; exit 1; }
+
+if [[ "${#ATTACH[@]}" -gt 0 ]]; then
   ATT_TAG="video-${ID}"
-  echo "== attachments: ${#ATTACH[@]} file(s) → release $ATT_TAG"
-  REL_EXISTS=0
-  if [[ "$DRY_RUN" -eq 0 ]] && gh release view "$ATT_TAG" >/dev/null 2>&1; then REL_EXISTS=1; fi
-  if [[ "$DRY_RUN" -eq 0 && "$REL_EXISTS" -eq 0 ]]; then
-    gh release create "$ATT_TAG" --title "video: ${TITLE}" --notes "Gallery assets for id=${ID} (not in Pages/repo tree)." --latest=false
-    echo "   created release: https://github.com/${REPO_SLUG}/releases/tag/${ATT_TAG}"
-  fi
+  echo "== attachments: ${#ATTACH[@]} file(s)"
   n=0
   for a in "${ATTACH[@]}"; do
     n=$((n+1))
     orig_name="$(basename "$a")"
-    safe="$(python3 -c 'import re,sys,os;b=sys.argv[1];stem,ext=os.path.splitext(b);stem=re.sub(r"[^A-Za-z0-9._-]+","-",stem).strip("-._") or "file";ext=re.sub(r"[^A-Za-z0-9.]+","",ext).lower();print((stem+ext)[:80])' "$orig_name")"
+    safe="$(python3 -c 'import re,sys,os;b=sys.argv[1];stem,ext=os.path.splitext(b);stem=re.sub(r"[^A-Za-z0-9._-]+","-",stem).strip("-._") or "file";ext=re.sub(r"[^A-Za-z0-9.]+","",ext).lower();print(stem[:max(1,80-len(ext))]+ext)' "$orig_name")"
     asset="att-${n}-${safe}"
-    # avoid clobbering the video asset or an existing attachment asset
     k=1
-    while [[ "$DRY_RUN" -eq 0 ]] && gh release view "$ATT_TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -Fxq "$asset"; do
-      k=$((k+1)); asset="att-${n}-${k}-${safe}"
-    done
-    mime="$(python3 -c 'import mimetypes,sys;print(mimetypes.guess_type(sys.argv[1])[0] or "application/octet-stream")' "$orig_name")"
-    url="https://github.com/${REPO_SLUG}/releases/download/${ATT_TAG}/${asset}"
-    if [[ "$DRY_RUN" -eq 0 ]]; then
-      cp -f "$a" "$TMP/$asset"
-      gh release upload "$ATT_TAG" "$TMP/$asset"
-      echo "   uploaded: $orig_name → $asset ($mime)"
+    image_mime="$(python3 - "$a" "$ATT_REPO_MAX_MB" <<'PY'
+import os, sys
+path, limit = sys.argv[1], int(sys.argv[2])
+types = {".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg",
+         ".gif":"image/gif", ".webp":"image/webp", ".avif":"image/avif",
+         ".bmp":"image/bmp", ".svg":"image/svg+xml"}
+ext = os.path.splitext(path)[1].lower()
+if ext in types and os.path.getsize(path) <= limit * 1024 * 1024:
+    print(types[ext])
+PY
+)"
+    if [[ -n "$image_mime" ]]; then
+      mime="$image_mime"
+      url="attachments/${ID}/${asset}"
+      while [[ -e "$url" || -L "$url" ]]; do
+        k=$((k+1)); asset="att-${n}-${k}-${safe}"; url="attachments/${ID}/${asset}"
+      done
+      if [[ "$DRY_RUN" -eq 0 ]]; then
+        mkdir -p "attachments/${ID}"
+        cp -- "$a" "$url"
+        chmod 644 -- "$url"
+        REPO_ATT+=("$url")
+        echo "   stored in repo: $orig_name → $url ($mime)"
+      else
+        echo "DRY-RUN: would store $orig_name in repo as $url ($mime)"
+      fi
     else
-      echo "DRY-RUN: would upload $orig_name as $asset ($mime)"
+      REL_EXISTS=0
+      if [[ "$DRY_RUN" -eq 0 ]] && gh release view "$ATT_TAG" >/dev/null 2>&1; then REL_EXISTS=1; fi
+      if [[ "$DRY_RUN" -eq 0 && "$REL_EXISTS" -eq 0 ]]; then
+        gh release create "$ATT_TAG" --title "video: ${TITLE}" --notes "Gallery assets for id=${ID} (not in Pages/repo tree)." --latest=false
+        echo "   created release: https://github.com/${REPO_SLUG}/releases/tag/${ATT_TAG}"
+      fi
+      # avoid clobbering the video asset or an existing attachment asset
+      while [[ "$DRY_RUN" -eq 0 ]] && gh release view "$ATT_TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -Fxq "$asset"; do
+        k=$((k+1)); asset="att-${n}-${k}-${safe}"
+      done
+      mime="$(python3 -c 'import mimetypes,sys;print(mimetypes.guess_type(sys.argv[1])[0] or "application/octet-stream")' "$orig_name")"
+      url="https://github.com/${REPO_SLUG}/releases/download/${ATT_TAG}/${asset}"
+      if [[ "$DRY_RUN" -eq 0 ]]; then
+        cp -f "$a" "$TMP/$asset"
+        gh release upload "$ATT_TAG" "$TMP/$asset"
+        echo "   uploaded: $orig_name → $asset ($mime)"
+      else
+        echo "DRY-RUN: would upload $orig_name as $asset ($mime)"
+      fi
     fi
     python3 - "$ATT_JSON" "$orig_name" "$url" "$mime" <<'PY'
 import json, sys
@@ -406,6 +444,7 @@ fi
 
 git add "$LOCAL_JSON" tools/gallery-video-upload.sh
 [[ -n "$POSTER_REL" && -f "$POSTER_REL" ]] && git add "$POSTER_REL"
+if [[ "${#REPO_ATT[@]}" -gt 0 ]]; then git add -- "${REPO_ATT[@]}"; fi
 [[ "$MODE" == "repo" ]] && git add "videos/${ID}.mp4"
 # staged deletions
 git add -u videos 2>/dev/null || true

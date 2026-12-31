@@ -86,6 +86,20 @@
   .att-img span,.att-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .att-file{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--accent2);text-decoration:none;font-size:12px}
   .att-file:hover,.att-img:hover img{border-color:var(--accent2)}
+  .att-bar{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+  .att-bar-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .att-thumbs,.lb-thumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+  .att-thumb{padding:0;width:46px;height:46px;flex:none;border:2px solid var(--line);border-radius:8px;background:#000;overflow:hidden;cursor:pointer}
+  .att-thumb.selected{border-color:var(--accent2)}
+  .att-thumb img,.att-thumb img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+  .att-actions{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}
+  .att-bar .btn:focus-visible,.att-thumb:focus-visible,.lb-controls .btn:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  #lightbox{overflow:auto}
+
+  .lb-controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;max-width:100%;cursor:default}
+  .lb-controls [hidden]{display:none}
+  .lb-count{color:#ddd;font-size:13px}
+
   .vedit{align-self:flex-start}
   .vedit.primary,.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border:0;color:#fff;font-weight:700}
   .ef label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
@@ -102,6 +116,8 @@
   #lightbox{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:zoom-out;padding:20px}
   #lightbox.on{display:flex}
   #lightbox img{max-width:96vw;max-height:88vh;object-fit:contain}
+  #lightbox > img{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);min-height:0;object-fit:contain}
+  @media(max-width:600px){#lightbox > img{max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px)}}
   #lightbox .cap{color:#ddd;font-size:13px}
   #lightbox a{color:var(--accent2);font-size:12px}
   #setDlg{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px}
@@ -337,7 +353,7 @@
     editing = false;
     VI.innerHTML=(canEdit() && e.local && e.localId ? '<div class="vactions"><button class="btn vedit" id="vEdit" type="button">✎ 수정</button><button class="btn danger" id="vDelete" type="button">🗑 삭제</button></div>' : '')+'<div class="title" style="font-size:18px">'+esc(e.file||"")+'</div><div class="meta"><span>📅 '+esc(e.date||"-")+'</span>'+(e.len?'<span>⏱ '+esc(e.len)+'</span>':'')+(e.res?'<span>🎞 '+esc(e.res)+'</span>':'')+driveLink(e)+'<span>'+(i+1)+' / '+vList.length+'</span></div>'+
       promptBlock("영어 프롬프트","EN",e.en).replace("<details>","<details open>")+promptBlock("한글 프롬프트","KO",e.ko).replace("<details>","<details open>")+attachmentsBlock(e);
-    bindAttachmentClicks(VI);
+    bindAttachmentClicks(VI, e);
     var eb=document.getElementById("vEdit"); if(eb) eb.onclick=function(){ editing=true; renderEditForm(e); };
     var db=document.getElementById("vDelete"); if(db) db.onclick=function(){ deleteVideoEntry(e); };
     VI.querySelectorAll("details").forEach(function(d){ var t=d.querySelector(".ptext").textContent; d.querySelector(".copy").addEventListener("click",function(ev){ ev.preventDefault(); ev.stopPropagation(); copyText(t,this); }); });
@@ -349,7 +365,7 @@
   document.getElementById("vNext").onclick=function(){ openViewer(vIdx+1); };
   document.getElementById("vSide").onclick=function(){ V.classList.toggle("noside"); };
   document.getElementById("vFull").onclick=function(){ if(document.fullscreenElement) document.exitFullscreen(); else V.requestFullscreen&&V.requestFullscreen(); };
-  document.addEventListener("keydown",function(ev){ if(deletingEntry) return; if(LB.classList.contains("on")){ if(ev.key==="Escape") LB.classList.remove("on"); return; }
+  document.addEventListener("keydown",function(ev){ if(deletingEntry) return; if(LB.classList.contains("on")){ if(ev.key==="Escape") LB.classList.remove("on"); else if(lbList.length>1 && ev.key==="ArrowLeft"){ ev.preventDefault(); showLightboxImage(lbIndex-1); } else if(lbList.length>1 && ev.key==="ArrowRight"){ ev.preventDefault(); showLightboxImage(lbIndex+1); } return; }
     if(SD.classList.contains("on")){ if(ev.key==="Escape") SD.classList.remove("on"); return; }
     if(vIdx<0) return; if(ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA") return;
     if(editing){ if(ev.key==="Escape"){ editing=false; openViewer(vIdx); } return; }
@@ -369,7 +385,8 @@
     card.innerHTML = media + '<div class="body"><div class="title">'+esc(e.file||"(파일명 없음)")+'</div>'+
       '<div class="meta"><span>📅 '+esc(e.date||"-")+'</span>'+(e.len?'<span>⏱ '+esc(e.len)+'</span>':'')+(e.res?'<span>🎞 '+esc(e.res)+'</span>':'')+
       driveLink(e)+'</div>'+
-      promptBlock("영어 프롬프트","EN",e.en)+promptBlock("한글 프롬프트","KO",e.ko)+'</div>';
+      promptBlock("영어 프롬프트","EN",e.en)+promptBlock("한글 프롬프트","KO",e.ko)+attachmentsBlock(e)+'</div>';
+    bindAttachmentClicks(card, e);
     var m = card.querySelector(".media"), img = m.querySelector("img"), vid = m.querySelector("video");
     if(vid){
       if(e.ratio) m.style.setProperty("--ar", e.ratio);
@@ -394,7 +411,7 @@
   }
   function idxOfKey(k){ for(var i=0;i<currentList.length;i++) if(keyOf(currentList[i])===k) return i; return -1; }
   function keyOf(e){ return (e.local?"L":"S")+":"+e.vid+"|"+e.row; }
-  function sigOf(e){ return JSON.stringify([e.date,e.file,e.len,e.res,e.en,e.ko,e.vid,e.iid,e.video,e.poster,e.ratio,isHosted(e)]); }
+  function sigOf(e){ return JSON.stringify([e.date,e.file,e.len,e.res,e.en,e.ko,e.vid,e.iid,e.video,e.poster,e.ratio,isHosted(e),e.attachments || []]); }
 
   function render(){
     var term = q.value.trim().toLowerCase();
@@ -473,29 +490,213 @@
     return /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/.test(n);
   }
   function attName(a){ return String((a && a.name) || String((a && a.url) || "").split("/").pop() || "첨부파일"); }
+  function validAtts(e){
+    return (e && Array.isArray(e.attachments) ? e.attachments : []).filter(function(a){ return a && safeUrl(a.url); });
+  }
+  function rawAttachment(u){
+    u = String(u || "");
+    if(/^attachments\//.test(u) && safeUrl(u)) return "https://raw.githubusercontent.com/" + GH_REPO + "/" + GH_BRANCH + "/" + encodePath(u);
+    return "";
+  }
+  function watchAttachmentImage(img, onFail){
+    img.onerror = function(){
+      var fb = !img.dataset.raw ? rawAttachment(img.dataset.source || img.getAttribute("src")) : "";
+      if(fb){ img.dataset.raw = "1"; img.src = fb; return; }
+      if(onFail) onFail();
+    };
+  }
   function attachmentsBlock(e){
-    var list = (e.attachments || []).filter(function(a){ return a && safeUrl(a.url); });
+    var list = validAtts(e);
     if(!list.length) return "";
-    var html = '<div class="atts"><div class="atts-h">📎 첨부파일 <span>' + list.length + '</span></div><div class="atts-grid">';
-    list.forEach(function(a){
-      var url = safeUrl(a.url), name = attName(a);
-      if(isImageAtt(a)){
-        html += '<a class="att-img" href="' + esc(url) + '" target="_blank" rel="noopener" data-full="' + esc(url) + '" data-name="' + esc(name) + '"><img loading="lazy" src="' + esc(url) + '" alt="' + esc(name) + '"><span>' + esc(name) + '</span></a>';
-      } else {
+    var images = list.filter(isImageAtt), files = list.filter(function(a){ return !isImageAtt(a); });
+    var html = '<div class="att-bar" role="group" aria-label="첨부파일">';
+    if(images.length){
+      html += '<div class="att-bar-row"><div class="att-thumbs">';
+      images.forEach(function(a, i){
+        var url = safeUrl(a.url), name = attName(a);
+        html += '<button type="button" class="att-thumb' + (i === 0 ? ' selected' : '') + '" data-index="' + i + '" title="' + esc(name) + (images.length > 1 ? ' (선택)' : ' (크게 보기)') + '" aria-label="' + esc(name) + '" aria-pressed="' + (i === 0 ? 'true' : 'false') + '"><img loading="lazy" src="' + esc(url) + '" alt="' + esc(name) + '"></button>';
+      });
+      html += '</div><div class="att-actions"><button type="button" class="btn att-view">🖼 첨부 이미지' + (images.length > 1 ? ' (' + images.length + ')' : '') + '</button><button type="button" class="btn att-copy" title="첨부 이미지를 클립보드에 복사">복사</button></div></div>';
+    }
+    if(files.length){
+      html += '<div class="atts-grid">';
+      files.forEach(function(a){
+        var url = safeUrl(a.url), name = attName(a);
         html += '<a class="att-file" href="' + esc(url) + '" target="_blank" rel="noopener" download="' + esc(name) + '">📄 <span>' + esc(name) + '</span> ⤓</a>';
-      }
-    });
-    return html + '</div></div>';
+      });
+      html += '</div>';
+    }
+    return html + '</div>';
   }
+
   var LB = document.getElementById("lightbox");
-  function openLightbox(url, name){
-    LB.querySelector("img").src = url; LB.querySelector(".cap").textContent = name || "";
-    LB.querySelector("a").href = url; LB.classList.add("on");
+  var LB_IMG = LB.querySelector(":scope > img");
+  var lbControls = document.createElement("div");
+  lbControls.className = "lb-controls";
+  lbControls.innerHTML = '<button type="button" class="btn lb-prev" aria-label="이전 이미지">‹ 이전</button><div class="lb-thumbs"></div><span class="lb-count"></span><button type="button" class="btn lb-next" aria-label="다음 이미지">다음 ›</button><button type="button" class="btn lb-copy">복사</button><button type="button" class="btn lb-close">닫기</button>';
+  LB.appendChild(lbControls);
+  var lbList = [], lbIndex = 0, lbChanged = null;
+  function showLightboxImage(i){
+    if(!lbList.length) return;
+    lbIndex = (i + lbList.length) % lbList.length;
+    var a = lbList[lbIndex], url = safeUrl(a.url), name = attName(a);
+    LB_IMG.dataset.source = url; delete LB_IMG.dataset.raw;
+    LB_IMG.alt = name;
+    watchAttachmentImage(LB_IMG, function(){
+      LB.querySelector(".cap").textContent = name + " — 이미지를 불러오지 못했어요.";
+    });
+    LB_IMG.src = url;
+    LB.querySelector(".cap").textContent = name;
+    LB.querySelector(":scope > a").href = url;
+    var multi = lbList.length > 1;
+    lbControls.querySelector(".lb-prev").hidden = !multi;
+    lbControls.querySelector(".lb-next").hidden = !multi;
+    lbControls.querySelector(".lb-thumbs").hidden = !multi;
+    lbControls.querySelector(".lb-count").hidden = !multi;
+    lbControls.querySelector(".lb-count").textContent = (lbIndex + 1) + " / " + lbList.length;
+    lbControls.querySelectorAll(".lb-thumbs button").forEach(function(b, k){
+      b.classList.toggle("selected", k === lbIndex);
+      b.setAttribute("aria-pressed", k === lbIndex ? "true" : "false");
+    });
+    if(lbChanged) lbChanged(lbIndex);
   }
-  LB.addEventListener("click", function(ev){ if(ev.target.tagName === "A") return; LB.classList.remove("on"); });
-  function bindAttachmentClicks(root){
-    root.querySelectorAll(".att-img").forEach(function(a){
-      a.addEventListener("click", function(ev){ ev.preventDefault(); openLightbox(a.dataset.full, a.dataset.name); });
+  function openLightbox(list, index, changed){
+    lbList = list; lbChanged = changed || null;
+    var thumbs = lbControls.querySelector(".lb-thumbs");
+    thumbs.innerHTML = "";
+    if(list.length > 1) list.forEach(function(a, i){
+      var b = document.createElement("button"); b.type = "button"; b.className = "att-thumb";
+      b.title = attName(a); b.setAttribute("aria-label", attName(a));
+      var im = document.createElement("img"); im.src = safeUrl(a.url); im.alt = attName(a);
+      watchAttachmentImage(im);
+      b.appendChild(im);
+      b.addEventListener("click", function(){ showLightboxImage(i); });
+      thumbs.appendChild(b);
+    });
+    showLightboxImage(index || 0);
+    LB.classList.add("on");
+  }
+  LB.addEventListener("click", function(ev){
+    if(ev.target.closest("a") || ev.target.closest(".lb-controls")) return;
+    LB.classList.remove("on");
+  });
+  lbControls.querySelector(".lb-prev").addEventListener("click", function(){ showLightboxImage(lbIndex - 1); });
+  lbControls.querySelector(".lb-next").addEventListener("click", function(){ showLightboxImage(lbIndex + 1); });
+  lbControls.querySelector(".lb-close").addEventListener("click", function(){ LB.classList.remove("on"); });
+  lbControls.querySelector(".lb-copy").addEventListener("click", function(){
+    if(lbList[lbIndex]) copyAttachmentImage(lbList[lbIndex], this);
+  });
+
+  function attachmentPng(a){
+    var url = safeUrl(a.url);
+    function getBlob(u){
+      return fetch(u).then(function(r){
+        if(!r.ok) throw new Error("HTTP " + r.status);
+        return r.blob();
+      });
+    }
+    return getBlob(url).catch(function(err){
+      var fb = rawAttachment(url);
+      if(fb) return getBlob(fb);
+      throw err;
+    }).then(function(blob){
+      return new Promise(function(resolve, reject){
+        var objectUrl = URL.createObjectURL(blob), img = new Image();
+        function fail(err){ URL.revokeObjectURL(objectUrl); reject(err || new Error("이미지를 변환하지 못했어요.")); }
+        img.onerror = function(){ fail(); };
+        img.onload = function(){
+          try{
+            var canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || 1024;
+            canvas.height = img.naturalHeight || 1024;
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(function(png){
+              URL.revokeObjectURL(objectUrl);
+              if(png) resolve(png); else reject(new Error("PNG 변환에 실패했어요."));
+            }, "image/png");
+          }catch(err){ fail(err); }
+        };
+        img.src = objectUrl;
+      });
+    });
+  }
+  async function copyAttachmentUrl(url){
+    if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext){
+      try{ await navigator.clipboard.writeText(url); return; }catch(err){}
+    }
+    var previous = document.activeElement;
+    var ta = document.createElement("textarea"); ta.value = url;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand("copy"); }catch(err){}
+    ta.remove();
+    if(previous && previous.focus) previous.focus({preventScroll:true});
+    if(!ok) throw new Error("copy failed");
+  }
+  async function copyAttachmentImage(a, btn){
+    if(!a) return;
+    var absolute = new URL(safeUrl(a.url), document.baseURI).href;
+    if(btn) btn.disabled = true;
+    try{
+      var copied = false;
+      if(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem && window.isSecureContext){
+        var png = attachmentPng(a);
+        png.catch(function(){});
+        try{
+          // Start writing during the click to preserve user activation (Safari).
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+          copied = true;
+        }catch(err){
+          if(err && (err.name === "TypeError" || err.name === "DataError")){
+            try{
+              var blob = await png;
+              await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+              copied = true;
+            }catch(retryErr){}
+          }
+        }
+      }
+      if(copied){ toast("첨부 이미지를 복사했어요.", "ok"); return; }
+      try{
+        await copyAttachmentUrl(absolute);
+        toast("이미지를 직접 복사할 수 없어서 이미지 주소를 복사했어요.", "", 5000);
+      }catch(err){
+        toast("복사에 실패했어요. 첨부 이미지에서 원본 주소를 확인해주세요.", "bad");
+      }
+    }finally{
+      if(btn) btn.disabled = false;
+    }
+  }
+  function bindAttachmentClicks(root, e){
+    var bar = root.querySelector(".att-bar");
+    if(!bar) return;
+    var images = validAtts(e).filter(isImageAtt);
+    if(!images.length) return;
+    var selected = 0;
+    var thumbs = Array.prototype.slice.call(bar.querySelectorAll(".att-thumb"));
+    function select(i){
+      selected = i;
+      thumbs.forEach(function(b, k){
+        b.classList.toggle("selected", k === i);
+        b.setAttribute("aria-pressed", k === i ? "true" : "false");
+      });
+    }
+    thumbs.forEach(function(b, i){
+      watchAttachmentImage(b.querySelector("img"));
+      b.addEventListener("click", function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        select(i);
+        if(images.length === 1) openLightbox(images, i, select);
+      });
+    });
+    bar.querySelector(".att-view").addEventListener("click", function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      openLightbox(images, selected, select);
+    });
+    bar.querySelector(".att-copy").addEventListener("click", function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      copyAttachmentImage(images[selected], this);
     });
   }
 
@@ -578,7 +779,8 @@
   function safeFileName(name){
     var m = String(name || "file").match(/^(.*?)(\.[A-Za-z0-9]{1,8})?$/);
     var stem = (m[1] || "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-._]+|[-._]+$/g, "") || "file";
-    return (stem + (m[2] || "")).slice(-80);
+    var ext = (m[2] || "").toLowerCase();
+    return stem.slice(0, 80 - ext.length) + ext;
   }
   async function uploadRepoAttachment(id, file){
     var stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

@@ -87,11 +87,11 @@ NO_PUSH=1 ...
 ## 첨부파일 (attachments)
 
 영상과 함께 참고 이미지·파일(시작 이미지, 메모 등)을 올리려면 `--attach <파일경로>`를 필요한 만큼 반복해서 붙인다.
-첨부파일은 해당 항목의 GitHub Release(태그 `video-<id>`)에 에셋으로 올라가고, `videos/local.json` 항목에 다음처럼 기록된다.
+이미지 첨부파일(PNG, JPG/JPEG, GIF, WebP, AVIF, BMP, SVG; 최대 50MB)은 저장소의 `attachments/<id>/`에 커밋되어 GitHub Pages에서 표시·복사된다. 이미지가 아닌 파일, 브라우저에서 지원하지 않는 형식, 50MB를 넘는 이미지는 해당 항목의 GitHub Release(태그 video-<id>)에 에셋으로 올라간다. videos/local.json 항목에는 다음처럼 기록된다.
 
 ```json
 "attachments": [
-  {"name": "원본 파일명.png", "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-<id>/att-1-....png", "type": "image/png"}
+  {"name": "원본 파일명.png", "url": "attachments/<id>/att-1-....png", "type": "image/png"}
 ]
 ```
 
@@ -106,9 +106,9 @@ NO_PUSH=1 ...
 - 기존 첨부파일을 모두 비우려면 `--replace --clear-attachments`.
 - `--json entry.json`에서는 `"attachments": ["/path/a.png", "/path/b.txt"]` 로 지정할 수 있다.
 - Release 에셋 이름은 ASCII로 정리된다(`att-<n>-<정리된 이름>`). 화면에 보이는 이름은 원본 파일명이다.
-- `--mode repo` / `drive-register`에서도 첨부파일이 있으면 `video-<id>` Release를 만들어(없으면) 거기에 올린다.
+- 모든 모드에서 이미지는 저장소에 저장된다. repo / drive-register 모드에서 Release에 올릴 첨부파일이 있으면 video-<id> Release를 만들어(없으면) 거기에 올린다.
 
-사이트 표시: 크게 보기(뷰어) 오른쪽 프롬프트 아래에 첨부파일이 나온다. 이미지는 썸네일(클릭하면 크게 보기), 그 외 파일은 파일명 다운로드 링크. 첨부가 없는 항목은 이전과 똑같이 보인다.
+사이트 표시: 카드와 크게 보기(뷰어)의 프롬프트 아래에 첨부 이미지 바가 나온다. '첨부 이미지'는 크게 보기, '복사'는 이미지를 클립보드에 복사한다. 그 외 파일은 파일명 다운로드 링크. 첨부가 없는 항목은 이전과 똑같이 보인다.
 
 ## 사이트에서 수정하기
 
