@@ -1232,6 +1232,11 @@
         "name": "test-attach.png",
         "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-delete-test-1231/att-1-test-attach.png",
         "type": "image/png"
+      },
+      {
+        "name": "repo-test.txt",
+        "url": "attachments/zz-delete-test-1231/repo-test.txt",
+        "type": "text/plain"
       }
     ]
   }
