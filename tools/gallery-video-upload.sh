@@ -6,6 +6,14 @@
 #       <video_path> <id> <title> <ratio> <date> [en] [ko]
 #   gallery-video-upload.sh --json entry.json
 #   gallery-video-upload.sh --dry-run ...
+#   gallery-video-upload.sh ... --attach /path/file [--attach /path/file2]   (attachments)
+#   gallery-video-upload.sh ... --replace --clear-attachments               (drop old attachments)
+#
+# Attachments (--attach, repeatable) are uploaded as assets of the entry's GitHub
+# Release (tag video-<id>) and recorded in local.json as
+#   "attachments": [{"name": ..., "url": ..., "type": ...}, ...]
+# Asset names are ASCII-safe: att-<n>-<sanitized original name>. On --replace,
+# existing attachments are kept unless --clear-attachments is given.
 #
 # Modes:
 #   release (default)  Remux +faststart only (no re-encode). Upload as GitHub Release
@@ -26,9 +34,14 @@ DRY_RUN=0
 REPLACE=0
 JSON_PATH=""
 DRIVE_ID=""
+CLEAR_ATT=0
+ATTACH=()
 ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --attach) [[ $# -ge 2 ]] || { echo "--attach needs a file path" >&2; exit 1; }; ATTACH+=("$2"); shift 2 ;;
+    --attach=*) ATTACH+=("${1#--attach=}"); shift ;;
+    --clear-attachments) CLEAR_ATT=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --replace) REPLACE=1; shift ;;
     --mode) MODE="${2:?}"; shift 2 ;;
@@ -76,6 +89,12 @@ pairs = {
   "DRIVE_ID": g("drive_id", "driveId", "vid"),
   "JSON_MODE": g("mode", default=""),
 }
+att = d.get("attachments") or d.get("attach") or []
+if isinstance(att, str): att = [att]
+for a in att:
+    if isinstance(a, dict): a = a.get("path") or a.get("file") or ""
+    pairs_att = str(a)
+    print(f'ATTACH+=({shlex.quote(pairs_att)})')
 for k,v in pairs.items():
     print(f'{k}={shlex.quote(v)}')
 PY
@@ -102,6 +121,10 @@ else
     EN="${ARGS[5]:-}"; KO="${ARGS[6]:-}"
   fi
 fi
+
+for a in "${ATTACH[@]}"; do
+  [[ -f "$a" ]] || { echo "attachment not found: $a" >&2; exit 1; }
+done
 
 case "$MODE" in release|repo|drive-register) ;; *) echo "bad --mode: $MODE" >&2; exit 1 ;; esac
 [[ "$ID" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "id must be lowercase letters/digits/hyphens: got '$ID'" >&2; exit 1; }
@@ -243,6 +266,48 @@ elif [[ "$MODE" == "drive-register" ]]; then
   fi
 fi
 
+# ---- attachments → release assets of tag video-<id> ----
+ATT_JSON="$TMP/attachments.json"
+echo '[]' > "$ATT_JSON"
+if [[ ${#ATTACH[@]} -gt 0 ]]; then
+  ATT_TAG="video-${ID}"
+  echo "== attachments: ${#ATTACH[@]} file(s) → release $ATT_TAG"
+  REL_EXISTS=0
+  if [[ "$DRY_RUN" -eq 0 ]] && gh release view "$ATT_TAG" >/dev/null 2>&1; then REL_EXISTS=1; fi
+  if [[ "$DRY_RUN" -eq 0 && "$REL_EXISTS" -eq 0 ]]; then
+    gh release create "$ATT_TAG" --title "video: ${TITLE}" --notes "Gallery assets for id=${ID} (not in Pages/repo tree)." --latest=false
+    echo "   created release: https://github.com/${REPO_SLUG}/releases/tag/${ATT_TAG}"
+  fi
+  n=0
+  for a in "${ATTACH[@]}"; do
+    n=$((n+1))
+    orig_name="$(basename "$a")"
+    safe="$(python3 -c 'import re,sys,os;b=sys.argv[1];stem,ext=os.path.splitext(b);stem=re.sub(r"[^A-Za-z0-9._-]+","-",stem).strip("-._") or "file";ext=re.sub(r"[^A-Za-z0-9.]+","",ext).lower();print((stem+ext)[:80])' "$orig_name")"
+    asset="att-${n}-${safe}"
+    # avoid clobbering the video asset or an existing attachment asset
+    k=1
+    while [[ "$DRY_RUN" -eq 0 ]] && gh release view "$ATT_TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -Fxq "$asset"; do
+      k=$((k+1)); asset="att-${n}-${k}-${safe}"
+    done
+    mime="$(python3 -c 'import mimetypes,sys;print(mimetypes.guess_type(sys.argv[1])[0] or "application/octet-stream")' "$orig_name")"
+    url="https://github.com/${REPO_SLUG}/releases/download/${ATT_TAG}/${asset}"
+    if [[ "$DRY_RUN" -eq 0 ]]; then
+      cp -f "$a" "$TMP/$asset"
+      gh release upload "$ATT_TAG" "$TMP/$asset"
+      echo "   uploaded: $orig_name → $asset ($mime)"
+    else
+      echo "DRY-RUN: would upload $orig_name as $asset ($mime)"
+    fi
+    python3 - "$ATT_JSON" "$orig_name" "$url" "$mime" <<'PY'
+import json, sys
+p, name, url, mime = sys.argv[1:5]
+d = json.load(open(p, encoding="utf-8"))
+d.append({"name": name, "url": url, "type": mime})
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+  done
+fi
+
 POSTER_REL=""
 if [[ "$HAS_POSTER" -eq 1 ]]; then
   mkdir -p videos
@@ -251,10 +316,10 @@ if [[ "$HAS_POSTER" -eq 1 ]]; then
 fi
 
 python3 - "$LOCAL_JSON" "$ID" "$TITLE" "$RATIO" "$DATE" "$EN" "$KO" "$LEN" "$RES" \
-  "$VIDEO_URL" "$PLAY_VIA" "$DRIVE_ID" "$POSTER_REL" "$REPLACE" <<'PY'
+  "$VIDEO_URL" "$PLAY_VIA" "$DRIVE_ID" "$POSTER_REL" "$REPLACE" "$ATT_JSON" "$CLEAR_ATT" <<'PY'
 import json, sys
 (path, id_, title, ratio, date, en, ko, length, res,
- video_url, play_via, drive_id, poster, replace) = sys.argv[1:15]
+ video_url, play_via, drive_id, poster, replace, att_json, clear_att) = sys.argv[1:17]
 replace = replace == "1"
 d = json.load(open(path, encoding="utf-8"))
 e = {
@@ -274,6 +339,18 @@ if poster:
   e["poster"] = poster
 if drive_id:
   e["driveId"] = drive_id
+# attachments: keep existing ones on --replace (unless --clear-attachments), append new
+atts = []
+if clear_att != "1":
+  for x in d:
+    if str(x.get("id")) == id_ and isinstance(x.get("attachments"), list):
+      atts = list(x["attachments"])
+try:
+  atts += json.load(open(att_json, encoding="utf-8"))
+except Exception:
+  pass
+if atts:
+  e["attachments"] = atts
 # remove old entry if replace
 d = [x for x in d if str(x.get("id")) != id_]
 d.append(e)
