@@ -1194,5 +1194,35 @@
     "playVia": "release",
     "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-phone-hangup-pocket-v2-6s/phone-hangup-pocket-v2-6s.mp4",
     "poster": "videos/phone-hangup-pocket-v2-6s.jpg"
+  },
+  {
+    "id": "zz-attach-test",
+    "title": "첨부 테스트(삭제 예정)",
+    "ratio": "4/3",
+    "date": "2026-12-31",
+    "en": "test en",
+    "ko": "테스트 ko",
+    "len": "1초",
+    "res": "320x240",
+    "playVia": "release",
+    "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-attach-test/zz-attach-test.mp4",
+    "poster": "videos/zz-attach-test.jpg",
+    "attachments": [
+      {
+        "name": "test-attach.png",
+        "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-attach-test/att-1-test-attach.png",
+        "type": "image/png"
+      },
+      {
+        "name": "테스트 이미지.jpg",
+        "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-attach-test/att-2-file.jpg",
+        "type": "image/jpeg"
+      },
+      {
+        "name": "메모 note.txt",
+        "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-attach-test/att-3-note.txt",
+        "type": "text/plain"
+      }
+    ]
   }
 ]
