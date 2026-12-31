@@ -1214,5 +1214,25 @@
         "type": "image/png"
       }
     ]
+  },
+  {
+    "id": "zz-delete-test-1231",
+    "title": "삭제 테스트(삭제 예정)",
+    "ratio": "4/3",
+    "date": "2026-12-31",
+    "en": "test en",
+    "ko": "테스트 ko",
+    "len": "1초",
+    "res": "320x240",
+    "playVia": "release",
+    "video": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-delete-test-1231/zz-delete-test-1231.mp4",
+    "poster": "videos/zz-delete-test-1231.jpg",
+    "attachments": [
+      {
+        "name": "test-attach.png",
+        "url": "https://github.com/kmuse996-bot/video-gallery/releases/download/video-zz-delete-test-1231/att-1-test-attach.png",
+        "type": "image/png"
+      }
+    ]
   }
 ]
