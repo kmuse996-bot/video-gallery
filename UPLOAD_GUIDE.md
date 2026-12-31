@@ -119,3 +119,35 @@ NO_PUSH=1 ...
 - 저장: GitHub Contents API로 `videos/local.json`을 sha와 함께 갱신한다. 다른 업로드와 겹치면(409/422) 다시 읽어서 다시 적용한다(최대 4회).
 - 사이트에서 추가하는 첨부파일은 브라우저에서 Release 업로드 주소(`uploads.github.com`)가 CORS로 막혀 있어, 저장소의 `attachments/<id>/`에 Contents API로 올린다. 그래서 사이트에서 추가한 첨부의 url은 `attachments/...` 상대경로다.
 - 첨부 삭제: 목록에서 빼고, Release 에셋이면 `DELETE /releases/assets/{id}`, 저장소 파일이면 Contents API로 삭제한다. 영상 파일(`<id>.mp4`)은 절대 지우지 않는다.
+
+## 영상 삭제
+
+### 사이트에서 삭제
+편집 설정에 토큰을 넣으면 크게 보기 화면의 **✎ 수정** 옆과 수정 화면 아래에 **🗑 삭제** 버튼이 나온다.
+영상 제목이 표시된 확인 창에서 **삭제**를 누르면 영구 삭제된다. 시트(Drive)에서 가져온 항목은 시트에서 삭제한다.
+
+삭제 순서:
+1. GitHub Contents API로 해당 항목을 videos/local.json에서 제거한다(sha 충돌 시 다시 시도).
+2. 저장소의 해당 항목 첨부파일, 포스터, 저장소에 들어 있는 해당 영상 파일을 삭제한다.
+3. 해당 항목만 사용하는 GitHub Release와 태그를 삭제한다. 다른 항목이 사용 중이면 남겨둔다.
+4. Release 삭제가 실패해도 카드는 삭제된 상태로 유지하고, 영상 파일이 Releases에 남아 있다는 알림을 보여준다.
+
+필요한 토큰 권한은 기존 편집과 같은 **Contents: Read and write**다. 변경 사항이 사이트에 반영되기까지 잠시 걸릴 수 있다.
+
+### 명령으로 삭제 (되돌릴 수 없음)
+```bash
+# 삭제할 대상만 확인
+/home/box/reference/gallery-video-upload.sh --delete <id> --dry-run
+
+# 실제 삭제 (추가 확인 없이 바로 삭제됨)
+/home/box/reference/gallery-video-upload.sh --delete <id>
+
+# 같은 기능의 별도 스크립트
+/home/box/reference/gallery-video-delete.py <id> [--dry-run]
+```
+
+- <id>는 videos/local.json에 있는 항목 id다(예: crane-obi-untie).
+- 사이트 삭제와 같은 범위로 항목, 첨부파일, 포스터, Release, 태그를 삭제한다.
+- NO_PUSH=1이면 로컬 커밋만 하고 Release와 태그는 남겨둔다.
+- 시트 항목과 Google Drive 원본은 삭제하지 않는다.
+- 종료 코드: 0 성공, 1 삭제 실패, 2 카드는 삭제됐지만 일부 파일·Release 정리 실패.

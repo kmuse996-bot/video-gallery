@@ -115,6 +115,19 @@
   #toast div.ok{border-color:#3bb273}
   #toast div.bad{border-color:#ff7a7a}
   @media (max-width:900px){#viewer{grid-template-columns:1fr;grid-template-rows:auto 1fr}#viewer .stage,#viewer video{height:62vh}#viewer .side{height:auto;border-left:0;border-top:1px solid var(--line)}}
+  .vactions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn.danger{color:#ff9a9a;border-color:#6e353b}
+  .btn.danger:hover{background:#3a2024;border-color:#ff7a7a}
+  .btn:disabled{opacity:.5;cursor:default}
+  .del-area{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+  #delDlg{position:fixed;inset:0;z-index:180;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+  #delDlg .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(440px,94vw);display:flex;flex-direction:column;gap:12px}
+  #delDlg h3,#delDlg p{margin:0}
+  #delDlg h3{font-size:17px}
+  #delDlg .del-title{font-weight:700;overflow-wrap:anywhere}
+  #delDlg p{font-size:14px;line-height:1.6}
+  #delDlg .hint{font-size:12px;color:var(--muted)}
+  #delDlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -177,7 +190,7 @@
   var REFRESH_MS = 60000;
   var grid = document.getElementById("grid"), statusEl = document.getElementById("status"), q = document.getElementById("q");
   document.getElementById("sheetLink").href = "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit#gid="+GID;
-  var entries = [], lastSig = null, playing = {}, sheetRowsCache = [];
+  var entries = [], lastSig = null, playing = {}, sheetRowsCache = [], recentlyDeleted = {};
 
   function cellText(c){ if(!c) return ""; if(c.f!=null) return String(c.f); if(c.v==null) return ""; return String(c.v); }
   function extractId(s){ if(!s) return ""; var m = String(s).match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{15,})/); if(m) return m[1]; m = String(s).trim().match(/^[A-Za-z0-9_-]{20,}$/); return m ? m[0] : ""; }
@@ -237,6 +250,11 @@
         localEntries = (a||[]).map(function(x, i){
           var id = String(x.id||"").trim();
           if(!id) return null;
+          // Pages can serve the old data file for a short time after deletion.
+          if(recentlyDeleted[id]){
+            if(Date.now() - recentlyDeleted[id] < 15*60*1000) return null;
+            delete recentlyDeleted[id];
+          }
           var playVia = x.playVia || x.play_via || "";
           var driveId = x.driveId || x.drive_id || "";
           var video = x.video || "";
@@ -317,10 +335,11 @@
       VS.insertBefore(v, VS.firstChild); var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){});
     } else iframeFallback();
     editing = false;
-    VI.innerHTML=(canEdit() && e.local && e.localId ? '<button class="btn vedit" id="vEdit" type="button">✎ 수정</button>' : '')+'<div class="title" style="font-size:18px">'+esc(e.file||"")+'</div><div class="meta"><span>📅 '+esc(e.date||"-")+'</span>'+(e.len?'<span>⏱ '+esc(e.len)+'</span>':'')+(e.res?'<span>🎞 '+esc(e.res)+'</span>':'')+driveLink(e)+'<span>'+(i+1)+' / '+vList.length+'</span></div>'+
+    VI.innerHTML=(canEdit() && e.local && e.localId ? '<div class="vactions"><button class="btn vedit" id="vEdit" type="button">✎ 수정</button><button class="btn danger" id="vDelete" type="button">🗑 삭제</button></div>' : '')+'<div class="title" style="font-size:18px">'+esc(e.file||"")+'</div><div class="meta"><span>📅 '+esc(e.date||"-")+'</span>'+(e.len?'<span>⏱ '+esc(e.len)+'</span>':'')+(e.res?'<span>🎞 '+esc(e.res)+'</span>':'')+driveLink(e)+'<span>'+(i+1)+' / '+vList.length+'</span></div>'+
       promptBlock("영어 프롬프트","EN",e.en).replace("<details>","<details open>")+promptBlock("한글 프롬프트","KO",e.ko).replace("<details>","<details open>")+attachmentsBlock(e);
     bindAttachmentClicks(VI);
     var eb=document.getElementById("vEdit"); if(eb) eb.onclick=function(){ editing=true; renderEditForm(e); };
+    var db=document.getElementById("vDelete"); if(db) db.onclick=function(){ deleteVideoEntry(e); };
     VI.querySelectorAll("details").forEach(function(d){ var t=d.querySelector(".ptext").textContent; d.querySelector(".copy").addEventListener("click",function(ev){ ev.preventDefault(); ev.stopPropagation(); copyText(t,this); }); });
     V.classList.add("on"); document.body.style.overflow="hidden";
     document.getElementById("vPrev").style.visibility=i>0?"visible":"hidden"; document.getElementById("vNext").style.visibility=i<vList.length-1?"visible":"hidden";
@@ -330,7 +349,7 @@
   document.getElementById("vNext").onclick=function(){ openViewer(vIdx+1); };
   document.getElementById("vSide").onclick=function(){ V.classList.toggle("noside"); };
   document.getElementById("vFull").onclick=function(){ if(document.fullscreenElement) document.exitFullscreen(); else V.requestFullscreen&&V.requestFullscreen(); };
-  document.addEventListener("keydown",function(ev){ if(LB.classList.contains("on")){ if(ev.key==="Escape") LB.classList.remove("on"); return; }
+  document.addEventListener("keydown",function(ev){ if(deletingEntry) return; if(LB.classList.contains("on")){ if(ev.key==="Escape") LB.classList.remove("on"); return; }
     if(SD.classList.contains("on")){ if(ev.key==="Escape") SD.classList.remove("on"); return; }
     if(vIdx<0) return; if(ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA") return;
     if(editing){ if(ev.key==="Escape"){ editing=false; openViewer(vIdx); } return; }
@@ -661,7 +680,8 @@
       '<label style="font-weight:400;font-size:12px">첨부파일 추가<input type="file" id="edFiles" multiple style="font-size:12px;color:var(--muted)"></label>' +
       '<div class="msg" id="edMsg"></div>' +
       '<div class="row"><button class="btn primary" id="edSave" type="button">저장</button><button class="btn" id="edCancel" type="button">취소</button></div>' +
-      '<div class="hint">저장하면 GitHub 저장소에 바로 반영되고, 사이트에는 보통 1분 안에 나타나요.</div></div>';
+      '<div class="hint">저장하면 GitHub 저장소에 바로 반영되고, 사이트에는 보통 1분 안에 나타나요.</div>' +
+      '<div class="del-area"><button class="btn danger" id="edDelete" type="button">🗑 삭제</button></div></div>';
     VI.innerHTML = html;
     document.getElementById("edEn").value = e.en || "";
     document.getElementById("edKo").value = e.ko || "";
@@ -690,6 +710,7 @@
     });
     document.getElementById("edCancel").onclick = function(){ editing = false; openViewer(vIdx); };
     document.getElementById("edSave").onclick = function(){ saveEdit(e); };
+    document.getElementById("edDelete").onclick = function(){ deleteVideoEntry(e); };
   }
   async function saveEdit(e){
     var msg = document.getElementById("edMsg"), btn = document.getElementById("edSave");
@@ -699,6 +720,8 @@
     var ko = document.getElementById("edKo").value.replace(/\r\n/g, "\n").trim();
     if(!title){ msg.textContent = "제목을 입력해주세요."; return; }
     if(!canEdit()){ msg.textContent = "토큰이 없어요. 편집 설정에서 토큰을 넣어주세요."; return; }
+    if(deletingEntry) return;
+    var delBtn = document.getElementById("edDelete"); if(delBtn) delBtn.disabled = true;
     btn.disabled = true; btn.textContent = "저장 중…"; msg.textContent = "";
     var uploaded = [], warnings = [], removedAtts = [];
     try{
@@ -737,10 +760,205 @@
       toast("저장했어요. 사이트 전체 반영까지 1분 정도 걸릴 수 있어요.", "ok", 6000);
       if(warnings.length) toast("일부 첨부파일 삭제가 안 됐어요: " + warnings.join(" / "), "bad", 9000);
     }catch(err){
+      if(delBtn) delBtn.disabled = false;
       msg.textContent = "저장 실패: " + err.message + (uploaded.length ? " (이미 올라간 새 첨부파일은 목록에 연결되지 않았어요)" : "");
       toast("저장 실패: " + err.message, "bad");
       btn.disabled = false; btn.textContent = "저장";
     }
+  }
+
+  // ---- delete gallery entry ----
+  var deletingEntry = false;
+  function entryUrls(x){
+    var urls = [x.video, x.poster];
+    if(Array.isArray(x.attachments)) x.attachments.forEach(function(a){ if(a) urls.push(a.url); });
+    return urls.filter(function(u){ return typeof u === "string" && u; });
+  }
+  function ownRelease(u){
+    try{
+      var r = parseReleaseUrl(u);
+      return r && r.repo.toLowerCase() === GH_REPO.toLowerCase() ? r : null;
+    }catch(e){ return null; }
+  }
+  function cleanupPlan(removed, remaining){
+    var id = String(removed.id);
+    var usedUrls = {}, usedTags = {};
+    remaining.forEach(function(x){
+      entryUrls(x).forEach(function(u){
+        usedUrls[u] = true;
+        var r = ownRelease(u); if(r) usedTags[r.tag] = true;
+      });
+      if(x.id != null) usedTags["video-" + String(x.id)] = true;
+    });
+    var tags = [], files = [];
+    function addTag(u){
+      var r = ownRelease(u);
+      if(r && /^video-/.test(r.tag) && !usedTags[r.tag] && tags.indexOf(r.tag) < 0) tags.push(r.tag);
+    }
+    addTag(removed.video);
+    if(Array.isArray(removed.attachments)) removed.attachments.forEach(function(a){ if(a) addTag(a.url); });
+    function addFile(p){
+      if(typeof p !== "string" || !p || usedUrls[p]) return;
+      if(p.split("/").some(function(s){ return s === ".." || s === "." || s === ""; })) return;
+      if(files.indexOf(p) < 0) files.push(p);
+    }
+    if(Array.isArray(removed.attachments)) removed.attachments.forEach(function(a){
+      if(a && typeof a.url === "string" && a.url.indexOf("attachments/") === 0) addFile(a.url);
+    });
+    if(removed.poster === "videos/" + id + ".jpg" || removed.poster === "posters/" + id + ".jpg") addFile(removed.poster);
+    if(removed.video === "videos/" + id + ".mp4") addFile(removed.video);
+    return { id: id, tags: tags, files: files };
+  }
+  async function listRepoAttachments(dir){
+    var meta;
+    try{ meta = await ghJson("/repos/" + GH_REPO + "/contents/" + encodePath(dir) + "?ref=" + GH_BRANCH); }
+    catch(err){ if(err.status === 404) return []; throw err; }
+    if(!meta) return [];
+    if(!Array.isArray(meta)) return meta.type === "file" ? [meta.path] : [];
+    var out = [];
+    for(var i = 0; i < meta.length; i++){
+      if(meta[i].type === "file") out.push(meta[i].path);
+      else if(meta[i].type === "dir") out = out.concat(await listRepoAttachments(meta[i].path));
+    }
+    return out;
+  }
+  async function deleteRepoFile(p, id){
+    for(var attempt = 0; attempt < 3; attempt++){
+      var meta;
+      try{ meta = await ghJson("/repos/" + GH_REPO + "/contents/" + encodePath(p) + "?ref=" + GH_BRANCH); }
+      catch(err){ if(err.status === 404) return; throw err; }
+      if(!meta || Array.isArray(meta) || meta.type !== "file") throw new Error("파일이 아니에요: " + p);
+      try{
+        await ghJson("/repos/" + GH_REPO + "/contents/" + encodePath(p), {
+          method: "DELETE", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Remove file of deleted video: " + id + " / " + p, sha: meta.sha, branch: GH_BRANCH })
+        });
+        return;
+      }catch(err){ if((err.status === 409 || err.status === 422) && attempt < 2){ await new Promise(function(r){ setTimeout(r, 800); }); continue; } throw err; }
+    }
+  }
+  function confirmDeleteVideo(title){
+    return new Promise(function(resolve){
+      var oldFocus = document.activeElement;
+      var dlg = document.createElement("div");
+      dlg.id = "delDlg";
+      dlg.setAttribute("role", "alertdialog"); dlg.setAttribute("aria-modal", "true");
+      dlg.innerHTML = '<div class="box"><h3>🗑 영상 삭제</h3><div class="del-title"></div><p>이 영상을 갤러리에서 삭제할까요? 되돌릴 수 없어요</p>' +
+        '<div class="hint">첨부파일과 이 영상만 사용하는 영상 파일도 함께 삭제돼요.</div>' +
+        '<div class="row"><button class="btn" type="button" id="delCancel">취소</button><button class="btn danger" type="button" id="delConfirm">삭제</button></div></div>';
+      dlg.querySelector(".del-title").textContent = title || "(제목 없음)";
+      function finish(ok){
+        document.removeEventListener("keydown", key, true);
+        dlg.remove();
+        if(oldFocus && oldFocus.focus && document.contains(oldFocus)) oldFocus.focus();
+        resolve(ok);
+      }
+      function key(ev){
+        if(ev.type === "keydown" && ev.key === "Escape"){ ev.preventDefault(); finish(false); }
+        else if(ev.key === "Tab"){
+          var a = dlg.querySelector("#delCancel"), b = dlg.querySelector("#delConfirm");
+          ev.preventDefault(); (document.activeElement === a ? b : a).focus();
+        }
+        ev.stopPropagation();
+      }
+      document.addEventListener("keydown", key, true);
+      dlg.querySelector("#delCancel").onclick = function(){ finish(false); };
+      dlg.querySelector("#delConfirm").onclick = function(){ finish(true); };
+      dlg.addEventListener("click", function(ev){ if(ev.target === dlg) finish(false); });
+      (document.fullscreenElement || document.body).appendChild(dlg);
+      dlg.querySelector("#delCancel").focus();
+    });
+  }
+  async function deleteVideoEntry(e){
+    if(deletingEntry) return;
+    if(!canEdit()){ toast("편집 설정에서 토큰을 먼저 넣어주세요.", "bad"); return; }
+    if(!e || !e.local || !e.localId){ toast("시트에서 가져온 영상은 시트에서 삭제해주세요.", "bad"); return; }
+    var id = String(e.localId);
+    deletingEntry = true;
+    var ok = await confirmDeleteVideo(e.file);
+    if(!ok || !canEdit()){ deletingEntry = false; if(ok) toast("토큰이 없어요. 편집 설정에서 토큰을 넣어주세요.", "bad"); return; }
+    var controls = Array.prototype.slice.call(document.querySelectorAll("#vInfo button, #vInfo input, #vInfo textarea, #viewer .stage button"));
+    var prevDisabled = controls.map(function(c){ return c.disabled; });
+    controls.forEach(function(c){ c.disabled = true; });
+    document.querySelectorAll("#vDelete, #edDelete").forEach(function(b){ b.textContent = "삭제 중…"; });
+    var removed = null, remaining = [];
+    try{
+      remaining = await updateDataFile(function(list){
+        removed = findLocal(list, id);
+        if(!removed) throw new Error("데이터에서 이 영상을 찾지 못했어요: " + id);
+        return list.filter(function(x){ return String(x.id) !== id; });
+      }, "Delete gallery entry: " + id);
+    }catch(err){
+      deletingEntry = false;
+      controls.forEach(function(c, i){ c.disabled = prevDisabled[i]; });
+      document.querySelectorAll("#vDelete, #edDelete").forEach(function(b){ b.textContent = "🗑 삭제"; });
+      toast("삭제 실패: " + err.message, "bad");
+      return;
+    }
+
+    recentlyDeleted[id] = Date.now();
+    localEntries = localEntries.filter(function(x){ return x.localId !== id; });
+    entries = mergeEntries(sheetRowsCache || []);
+    closeViewer();
+    pendingRender = false;
+    render();
+    statusEl.textContent = "영상 " + entries.length + "개 · 삭제됨";
+
+    var releaseWarnings = [], fileWarnings = [];
+    try{
+      var current = remaining;
+      try{ current = (await readDataFile()).list; }catch(err){ releaseWarnings.push("최신 목록을 확인하지 못했어요."); current = null; }
+      if(current && findLocal(current, id)){
+        releaseWarnings.push("같은 ID의 영상이 다시 등록되어 파일을 남겨뒀어요.");
+        current = null;
+      }
+      if(current){
+        var plan = cleanupPlan(removed, current);
+        var used = {};
+        current.forEach(function(x){ entryUrls(x).forEach(function(u){ used[u] = true; }); });
+        var files = plan.files.slice();
+        try{
+          var listed = await listRepoAttachments("attachments/" + id);
+          listed.forEach(function(p){
+            if(p.indexOf("attachments/" + id + "/") === 0 && !used[p] && files.indexOf(p) < 0 && p.split("/").indexOf("..") < 0) files.push(p);
+          });
+        }catch(err){ fileWarnings.push("attachments/" + id + ": " + err.message); }
+        for(var i = 0; i < files.length; i++){
+          try{ await deleteRepoFile(files[i], id); }
+          catch(err){ fileWarnings.push(files[i] + ": " + err.message); }
+        }
+        for(var t = 0; t < plan.tags.length; t++){
+          var tag = plan.tags[t];
+          try{
+            var rel = null;
+            try{ rel = await ghJson("/repos/" + GH_REPO + "/releases/tags/" + encodeURIComponent(tag)); }
+            catch(err){ if(err.status !== 404) throw err; }
+            if(rel) await ghJson("/repos/" + GH_REPO + "/releases/" + rel.id, { method: "DELETE" });
+          }catch(err){ releaseWarnings.push(tag + ": " + err.message); continue; }
+          try{
+            await ghJson("/repos/" + GH_REPO + "/git/refs/tags/" + encodePath(tag), { method: "DELETE" });
+          }catch(err){
+            if(err.status !== 404){
+              // A missing ref can also return 422; verify before reporting.
+              var missing = false;
+              try{ await ghJson("/repos/" + GH_REPO + "/git/ref/tags/" + encodePath(tag)); }
+              catch(check){ missing = check.status === 404; }
+              if(!missing) fileWarnings.push("태그 " + tag + ": " + err.message);
+            }
+          }
+        }
+        // Shared releases are intentionally kept.
+        var own = ownRelease(removed.video);
+        if(own && plan.tags.indexOf(own.tag) < 0) releaseWarnings.push("다른 영상이 같은 파일을 쓰고 있거나 이 갤러리의 Release가 아니에요 (" + own.tag + ").");
+      }
+    }catch(err){ fileWarnings.push(err.message); }
+    finally { deletingEntry = false; }
+
+    toast("영상을 갤러리에서 삭제했어요: " + (e.file || id), "ok", 6000);
+    if(releaseWarnings.length) toast("영상 파일은 Releases에 남아 있어요. " + releaseWarnings.join(" / "), "bad", 10000);
+    if(fileWarnings.length) toast("일부 파일이나 태그를 지우지 못했어요: " + fileWarnings.join(" / "), "bad", 10000);
+    render();
+    load(true);
   }
   var esb=document.getElementById("editSettings"); if(canEdit()) esb.textContent="⚙ 편집 설정 (켜짐)";
   q.addEventListener("input", render);

@@ -6,6 +6,7 @@
 #       <video_path> <id> <title> <ratio> <date> [en] [ko]
 #   gallery-video-upload.sh --json entry.json
 #   gallery-video-upload.sh --dry-run ...
+#   gallery-video-upload.sh --delete <id> [--dry-run]                     (permanent deletion)
 #   gallery-video-upload.sh ... --attach /path/file [--attach /path/file2]   (attachments)
 #   gallery-video-upload.sh ... --replace --clear-attachments               (drop old attachments)
 #
@@ -35,6 +36,7 @@ REPLACE=0
 JSON_PATH=""
 DRIVE_ID=""
 CLEAR_ATT=0
+DELETE_ID=""
 ATTACH=()
 ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -43,6 +45,7 @@ while [[ $# -gt 0 ]]; do
     --attach=*) ATTACH+=("${1#--attach=}"); shift ;;
     --clear-attachments) CLEAR_ATT=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --delete) [[ $# -ge 2 ]] || { echo "--delete needs an id" >&2; exit 1; }; DELETE_ID="$2"; shift 2 ;;
     --replace) REPLACE=1; shift ;;
     --mode) MODE="${2:?}"; shift 2 ;;
     --drive-id) DRIVE_ID="${2:?}"; shift 2 ;;
@@ -51,6 +54,22 @@ while [[ $# -gt 0 ]]; do
     *) ARGS+=("$1"); shift ;;
   esac
 done
+
+if [[ -n "${DELETE_ID:-}" ]]; then
+  if [[ ${#ARGS[@]} -gt 0 || -n "$JSON_PATH" || $REPLACE -ne 0 || ${#ATTACH[@]} -gt 0 || $CLEAR_ATT -ne 0 ]]; then
+    echo "--delete cannot be combined with upload arguments" >&2; exit 1
+  fi
+  DEL_REPO="${REPO_DIR:-/workspace/video-gallery}"
+  DEL_SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  DEL_SCRIPT=""
+  for candidate in "$DEL_SELF/gallery-video-delete.py" "$DEL_REPO/tools/gallery-video-delete.py"; do
+    if [[ -f "$candidate" ]]; then DEL_SCRIPT="$candidate"; break; fi
+  done
+  [[ -n "$DEL_SCRIPT" ]] || { echo "gallery-video-delete.py not found" >&2; exit 1; }
+  DEL_ARGS=("$DELETE_ID")
+  [[ "$DRY_RUN" -eq 0 ]] || DEL_ARGS+=(--dry-run)
+  exec env REPO_DIR="$DEL_REPO" python3 "$DEL_SCRIPT" "${DEL_ARGS[@]}"
+fi
 
 REPO_DIR="${REPO_DIR:-/workspace/video-gallery}"
 MAX_MB="${MAX_MB:-40}"
